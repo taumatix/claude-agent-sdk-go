@@ -12,12 +12,12 @@ how current it is before depending on it.
   checked: 2026-11-27
   note: >-
     the Python SDK this library is ported from; the port mirrors its public
-    surface. 576 commits behind as of 2026-11-26. The pin stays at the original
+    surface. 585 commits behind as of 2026-12-06. The pin stays at the original
     sha: four areas have since been brought level with upstream HEAD and verified
     against the CLI (content blocks on 2026-09-20, `system` lifecycle and hook
     messages on 2026-09-25, session state and background tasks on 2026-09-27,
     and ending a Query on the CLI's "idle" on 2026-10-03), which is four areas
-    and not 476 commits.
+    and not 585 commits.
 
 - name: claude-code-cli
   kind: npm
@@ -48,7 +48,7 @@ how current it is before depending on it.
 ## Where this stands today
 
 **The Python SDK pin is six months stale.** It was set on 2026-03-30 when the port was written
-and never moved. Upstream is **476 commits ahead** of it and released `v0.2.163` on 2026-09-30.
+and never moved. Upstream is **585 commits ahead** of it as of 2026-12-06 and released `v0.2.163` on 2026-09-30.
 The gap grew by 13 commits between 2026-09-27 and 2026-10-03, and by 28 since 2026-09-21. It grows
 every week this port does not close a slice.
 
@@ -66,7 +66,7 @@ The pin has not moved, and it should not. Four slices of the catch-up have shipp
   Upstream's in-flight agent-task tracking, for CLIs that report no state, is not ported yet
   (ROADMAP entry 0b).
 
-That is four areas out of 476 commits, so moving the pin would claim a currency this port does
+That is four areas out of 585 commits, so moving the pin would claim a currency this port does
 not have.
 
 **A bug the green suite did not catch.** The SDK matched a content
