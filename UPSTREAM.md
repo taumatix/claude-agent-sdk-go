@@ -101,9 +101,7 @@ permission denials in results and the `--thinking` flags fail because that CLI p
 ## How this file is kept honest
 
 `checked` is bumped on every maintenance pass whether or not anything drifted — an unrefreshed
-date cannot be told apart from an unchecked one. Drift is reported by:
-
-    /Users/taumatix/bootstrap/bin/check-upstream-drift.py <checkout>
+date cannot be told apart from an unchecked one. A drift check compares each pin with upstream and reports any that moved.
 
 The ` ```yaml ` block above is the single source of truth for these pins. Nothing else in the
 repo may hold a second copy; the previous pin lived in a dotfile that no reader and no scheduled

@@ -22,8 +22,8 @@ and backports them to this Go SDK.
   a version a reader cannot see is a version nobody checks.
 - The upstream Python SDK lives at https://github.com/anthropics/claude-agent-sdk-python.git
 - This Go SDK mirrors the Python SDK's architecture and protocol semantics.
-- To see the current gap without cloning anything:
-  `/Users/taumatix/bootstrap/bin/check-upstream-drift.py <checkout>`
+- To see the current gap without cloning anything, run the drift check, which compares each pin
+  with upstream.
 
 ## Behavioral Flow
 
