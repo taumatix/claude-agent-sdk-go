@@ -23,7 +23,7 @@ func TestSanitizePathMatchesTheCLI(t *testing.T) {
 }
 
 func TestSimpleHashMatchesTheCLI(t *testing.T) {
-	assert.Equal(t, "yzc9g", simpleHash("/Users/taumatix/work/x"))
+	assert.Equal(t, "bl5jul", simpleHash("/home/user/work/x"))
 	assert.Equal(t, "1pdoem", simpleHash("héllo"))
 	assert.Equal(t, "0", simpleHash(""))
 }
