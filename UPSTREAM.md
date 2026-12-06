@@ -1,7 +1,7 @@
 # Upstream
 
 This library is a Go port of a Python SDK, and it drives a Node CLI at runtime. Both move
-without us. This file says which versions it was built and checked against, so you can judge
+without us. This file lists the versions it was built and checked against, so you can judge
 how current it is before depending on it.
 
 ```yaml
@@ -45,12 +45,12 @@ how current it is before depending on it.
     after the result, and passes the full live suite. So does 2.1.283.
 ```
 
-## Where this stands today — read this before depending on the port
+## Where this stands today
 
 **The Python SDK pin is six months stale.** It was set on 2026-03-30 when the port was written
 and never moved. Upstream is **476 commits ahead** of it and released `v0.2.163` on 2026-09-30.
 The gap grew by 13 commits between 2026-09-27 and 2026-10-03, and by 28 since 2026-09-21. It grows
-every week this port does not close a slice, which is the honest way to read this number.
+every week this port does not close a slice.
 
 The pin has not moved, and it should not. Four slices of the catch-up have shipped:
 
@@ -66,37 +66,36 @@ The pin has not moved, and it should not. Four slices of the catch-up have shipp
   Upstream's in-flight agent-task tracking, for CLIs that report no state, is not ported yet
   (ROADMAP entry 0b).
 
-That is four areas, not 476 commits, so moving the pin would advertise a currency this port does
+That is four areas out of 476 commits, so moving the pin would claim a currency this port does
 not have.
 
-**Something here *was* broken, and the green suite said otherwise.** The SDK matched a content
+**A bug the green suite did not catch.** The SDK matched a content
 block type, `server_tool_result`, that no CLI has ever emitted; every server-side tool result was
 being dropped and replaced with an empty text block. 0.2.0's changelog claims to have fixed that
 very problem; it did not, and 0.3.0 does. The test covering it asserted the invented name on both
-sides, so it passed for as long as the parser was consistently wrong. Green tests prove what was
-ported still agrees with itself — not that it agrees with the CLI, and not that it is all of what
-upstream now offers.
+sides, so it passed for as long as the parser was consistently wrong. Green tests show that what was
+ported still agrees with itself. They do not show that it agrees with the CLI, or that it covers
+what upstream now offers.
 
-**And something else was broken the same way.** `messages.SystemMessage.Data` was bound to a
+**A second one.** `messages.SystemMessage.Data` was bound to a
 `data` key that no `claude` release up to 2.1.267 emits — every `system` subtype puts its fields
 at the top level. Upstream's Python `SystemMessage.data` is the *whole message dict*; the port
 bound that name to a nested object that has never existed, so the payload of every system message
 was unreachable from Go. Fixed on 2026-09-25 by adding `Raw` and deprecating `Data` in place.
-Twice now the green suite has been green over a field this SDK invented.
+Twice the green suite was green over a field this SDK invented.
 
 Treat the feature surface as "the Python SDK as of 2026-03-30, plus the content-block fix of
 2026-09-20 (`v0.3.0`, 2026-09-21), plus the typed `system` lifecycle and hook messages of
-2026-09-25, plus typed session state and background tasks (`v0.5.0`, 2026-09-27)". Closing the rest is tracked in [ROADMAP.md](ROADMAP.md), split into slices ordered
+2026-09-25, plus typed session state and background tasks (`v0.5.0`, 2026-09-27)". Closing the rest is tracked in [ROADMAP.md](ROADMAP.md), in slices ordered
 live-breaks-first.
 
 **The CLI version floor is enforced, and unmeasured.** This library spawns `@anthropic-ai/claude-code` and
 speaks its stdio protocol. It reads `claude -v` at construction and refuses a CLI below
 `subprocess.MinimumCLIVersion` (2.0.0) with a `*CLIVersionError`; `Options.SkipVersionCheck` skips the check.
 The 2.0.0 value comes from the original port. Measured 2026-11-27: CLI 2.0.0 crashes on startup under
-Node 26 (before speaking the protocol), so the floor is a statement about the protocol, not a promise that every
+Node 26 (before speaking the protocol), so the floor says which protocol is spoken; it does not promise that every
 old CLI runs everywhere. CLI 2.0.30 speaks it: model usage and the no-`data`-key checks pass, while session state,
-permission denials in results and the `--thinking` flags fail because that CLI predates them, so features
-arrive with newer CLIs and are not guaranteed by the floor. The floor stays 2.0.0; raising it is a behaviour change. The live suite
+permission denials in results and the `--thinking` flags fail because that CLI predates them, so those features need a newer CLI than the floor guarantees. The floor stays 2.0.0; raising it is a behaviour change. The live suite
 (`CLAUDE_SDK_LIVE_E2E=1 go test ./domains/agent -run TestLive`) passed in full against CLI 2.1.283 on 2026-11-27.
 
 ## How this file is kept honest

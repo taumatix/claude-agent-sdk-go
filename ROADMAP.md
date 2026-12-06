@@ -1,13 +1,12 @@
 # Roadmap
 
-Ordered by how much each entry limits real deployments, not by how interesting it is to build.
-Each entry says what breaks today, so it can be judged on its own.
+Ordered by how much each entry limits real deployments. Each entry says what breaks today.
 
 ## Road to v1.0.0 (my human, 2026-11-26: "feature complete, forward compatible, avoid v2, then release")
 
 v1.0.0 ships when every entry below is done and the rest of this file is either done or explicitly
-marked as additive-after-1.0. The test for an entry is: *could finishing it later force a breaking
-change?* If yes it is a gate; if it is only new surface, it can follow 1.0 in a minor. Source: the
+marked as additive-after-1.0. An entry is a gate if finishing it later could force a breaking
+change; if it is only new surface, it can follow 1.0 in a minor. Source: the
 v2-risk audit of v0.12.0 (2026-11-26). Release goes on the next fortnightly train after the last gate closes.
 
 Status 2026-11-26: gates 1-6 are merged or in review (#84-#89). Gate 8 decision: entries 1, 5 and 6 and the
@@ -47,16 +46,16 @@ Gates, in order (each ships on its own as a PR, `[Unreleased]` until the train):
 ## Closing the gap to `claude-agent-sdk-python`
 
 The port is pinned to `566e41f` (2026-03-30); upstream is **476 commits ahead** as of 2026-10-03
-and released `v0.2.163` on 2026-09-30. The test suite is green and stays green, because no test
+and released `v0.2.163` on 2026-09-30. The test suite is green, and no test
 can fail for a feature that was never ported.
 
-A single 476-commit catch-up is the change nobody dares review, so this is taken in slices,
-each of which ships something usable on its own. The `UPSTREAM.md` pin moves only as far as a
+A single 476-commit catch-up is too big to review, so it is taken in slices,
+each usable on its own. The `UPSTREAM.md` pin moves only as far as a
 slice actually verifies — a pin that jumps to HEAD because the tests passed is the same lie in a
 newer commit.
 
-The ordering principle is **live breaks before missing features**: a wire type the SDK gets wrong
-corrupts what a working user already receives, while a feature that was never ported merely stays
+Live breaks come before missing features: a wire type the SDK gets wrong
+corrupts what a working user already receives, while a feature that was never ported stays
 absent. Four slices have shipped. The first two found a live break rather than a missing
 feature; the third (session state and background tasks, 2026-09-27) found one next to it, and the
 fourth (2026-10-03) fixed it for CLIs that report state. A fifth (2026-10-09) closed the
@@ -70,8 +69,8 @@ Entry 0b remains:
   no CLI emits, so the payload of *every* system message was unreachable. The entry had this filed
   as "the caller has to hand-decode `Data`"; there was nothing in `Data` to decode.
 
-Both were found the same way and it is the instruction for every slice below: **check what the CLI
-binary actually emits, not what the SDK expects, and not what upstream's dataclasses say.** The
+Both were found the same way, and every slice below should do the same: **check what the CLI
+binary emits**, not what the SDK expects or what upstream's dataclasses say. The
 binary is a usable reference — it ships zod schemas naming every field of every message it sends
 (see entry 2). Reading them also found `hook_progress`, a message upstream's Python SDK does not
 model at all.
@@ -107,8 +106,7 @@ only: no live CLI has been seen to send one, so its `level` values are unknown a
 should try to provoke one. The next candidate is `status`. For anything about API failures, a
 local server answering 529 through `ANTHROPIC_BASE_URL` produces real frames without credentials.
 
-**Why it is not simply done:** that is 20+ subtypes and typing all of them in one change is the
-review nobody wants. Rank by whether a Go caller can act on it; the `@internal`-marked ones
+**Why it is not simply done:** that is 20+ subtypes, too many to type in one reviewable change. Rank by whether a Go caller can act on it; the `@internal`-marked ones
 probably never.
 
 **Shape:** one sub-entry per subtype worth typing, same pattern as the lifecycle slice — payload
@@ -123,9 +121,8 @@ emits**, naming each field and its optionality — `c({type:k("system"),subtype:
 task_id:s(),patch:c({status:X([...])...})})`. The lifecycle slice was built by reading them out
 of the binary by hand.
 
-This is a much better source than the entry below assumed, and it is worth saying why: a grep for
-block *names* cannot tell a wire type from a telemetry event, but a schema says what the fields
-are. It is also how the slice found that `hook_progress` exists and that **no system subtype has a
+This is a better source than the entry below assumed: a grep for
+block names cannot tell a wire type from a telemetry event, but a schema lists the fields. It is also how the slice found that `hook_progress` exists and that **no system subtype has a
 `data` key** — the field the Go port had bound `SystemMessage.Data` to since March.
 
 **Why it is not simply done:** same brittleness as the content-block check below. The minifier's
