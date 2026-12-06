@@ -2,8 +2,7 @@
 
 From v1.0.0 this module follows Go's compatibility promise: code that compiles against
 v1.x compiles against every later v1.y. Every pull request runs `apidiff` against `main`
-and fails on an incompatible change. What follows says exactly what that covers, so you
-can write code that keeps working.
+and fails on an incompatible change. What follows says what that covers.
 
 ## What will not change within v1
 

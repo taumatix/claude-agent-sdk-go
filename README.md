@@ -1,14 +1,12 @@
 # Claude Agent SDK for Go
 
-A Go SDK for [Claude Code](https://claude.ai/code) that lets you run Claude as a programmable agent in your Go applications. This is a Go port of the official [Python SDK](https://github.com/anthropics/claude-agent-sdk).
-
-The SDK wraps the `claude` CLI binary as a subprocess and communicates over newline-delimited JSON streams, exposing a clean Go API with Go 1.23 range iterators.
+A Go port of the official [Python SDK](https://github.com/anthropics/claude-agent-sdk) for [Claude Code](https://claude.ai/code). It starts the `claude` CLI as a subprocess, talks to it over newline-delimited JSON, and hands you the messages as a Go 1.23 range iterator.
 
 > **Upstream: ported from `claude-agent-sdk-python` at [`566e41f`](https://github.com/anthropics/claude-agent-sdk-python/commit/566e41f7a59377885693082d0e8436d8964a0491) (2026-03-30), which is 560 commits behind upstream as of 2026-11-13 — a six-month gap that is still widening.**
-> The feature surface is the Python SDK as it stood in March 2026 — a test cannot fail for a
-> feature that was never ported. Version 0.2.0 also shipped a real bug the green suite could not
+> The feature surface is the Python SDK as it stood in March 2026, and a test cannot fail for a
+> feature that was never ported. Version 0.2.0 also shipped a bug the green suite could not
 > see: every server-side tool result was discarded, because the SDK matched a wire type the CLI
-> does not send. **Fixed in v0.3.0 — upgrade if you are on 0.2.0.** See [UPSTREAM.md](UPSTREAM.md)
+> does not send. **Fixed in v0.3.0. Upgrade if you are on 0.2.0.** See [UPSTREAM.md](UPSTREAM.md)
 > for what the gap means for you, and [ROADMAP.md](ROADMAP.md) for how it is being closed.
 
 ## Requirements
@@ -67,7 +65,7 @@ go run ./cmd/example "Explain Go interfaces in one sentence."
 
 ### One-shot queries
 
-`agent.Query` is the simplest entry point. It spawns a `claude` subprocess, sends the prompt, streams all response messages, and cleans up automatically.
+`agent.Query` spawns a `claude` subprocess, sends the prompt, streams the response messages and cleans up when the iteration ends.
 
 ```go
 opts := agent.DefaultOptions()
@@ -88,11 +86,11 @@ for msg, err := range agent.Query(ctx, "Refactor this function to be more idioma
 }
 ```
 
-Iteration ends when either a `Result` message is yielded (clean completion) or an error occurs. Always check `err` on each iteration.
+Iteration ends with a `Result` message (clean completion) or an error. Check `err` on every iteration.
 
 ### Stateful multi-turn sessions
 
-Use `agent.Client` when you need a persistent connection across multiple prompts:
+`agent.Client` keeps one connection open across several prompts:
 
 ```go
 client := agent.NewClient(agent.DefaultOptions())
@@ -159,7 +157,7 @@ for msg, err := range agent.Query(ctx, prompt, opts) {
 
 Some `system` messages also arrive decoded. `task_started`, `task_progress`, `task_updated`,
 `task_notification` and the three hook phases populate a typed field **in addition to** `System`,
-so the switch above keeps working unchanged — put the typed cases first if you want them:
+so the switch above keeps working unchanged. Put the typed cases first if you want them:
 
 ```go
 for msg, err := range agent.Query(ctx, prompt, opts) {
@@ -211,7 +209,7 @@ for msg, err := range agent.Query(ctx, prompt, opts) {
 }
 ```
 
-Two things worth knowing before you track tasks:
+Two things to know before you track tasks:
 
 - **A terminal state can arrive only as `task_updated`.** A task stopped by the host reports
   `TaskStatusKilled` in its patch and the matching `task_notification` is sometimes suppressed.
@@ -276,7 +274,7 @@ included. If you opted in to session state yourself, `idle` is the `Query`'s las
 
 ### Tool permission callbacks
 
-Intercept and approve or deny tool calls at runtime:
+Approve or deny tool calls at runtime:
 
 ```go
 opts := agent.DefaultOptions()
@@ -299,7 +297,7 @@ opts.ToolPermissionHandler = func(
 
 ### Hook handlers
 
-Register callbacks for lifecycle events (`PreToolUse`, `PostToolUse`, `Stop`, etc.):
+Register callbacks for lifecycle events such as `PreToolUse`, `PostToolUse` and `Stop`:
 
 ```go
 opts := agent.DefaultOptions()
@@ -324,7 +322,7 @@ opts.HookHandlers = map[string][]agent.HookMatcher{
 }
 ```
 
-The map key is any [Claude Code hook event name](https://docs.anthropic.com/en/docs/claude-code/hooks). The `continue_` key in the response map is automatically renamed to `continue` before being sent to the CLI (Go reserved-word workaround).
+The map key is any [Claude Code hook event name](https://docs.anthropic.com/en/docs/claude-code/hooks). The `continue_` key in the response map is renamed to `continue` before it is sent to the CLI, because `continue` is a Go keyword.
 
 ### MCP servers
 
@@ -386,7 +384,7 @@ A type it cannot describe (a func, a channel, a recursive struct) panics when th
 
 The model sees the tool as `mcp__calc__add`. An error returned by the handler, or a panic in it, fails that one call
 (`isError` on the result) and nothing else. Only tools are served: not resources or prompts, and the server cannot
-send requests or notifications to the CLI. Verified against the stub CLI, not yet a live one.
+send requests or notifications to the CLI. Tested against the stub CLI only, not yet a live one.
 
 ### Session management
 
@@ -461,7 +459,7 @@ for msg, err := range agent.Query(ctx, prompt, opts) {
 
 ### Custom transport (testing)
 
-Inject a fake transport to test code that drives the SDK without spawning a real process:
+To test code that drives the SDK without spawning a process, inject a fake transport:
 
 ```go
 type FakeTransport struct {
@@ -504,9 +502,7 @@ client.SetModel(ctx, "claude-haiku-4-5")
 
 ## Configuration reference
 
-See [docs/api.md](docs/api.md) for the full API reference.
-
-See [docs/architecture.md](docs/architecture.md) for architectural decisions and internals.
+The API reference is [docs/api.md](docs/api.md). Architecture and internals are in [docs/architecture.md](docs/architecture.md).
 
 ## Project structure
 
@@ -527,13 +523,13 @@ cmd/
 
 ## Versioning and stability
 
-As of v1.0.0 this module follows [Semantic Versioning](https://semver.org/) and Go's compatibility promise:
+From v1.0.0 this module follows [Semantic Versioning](https://semver.org/) and Go's compatibility promise:
 code that compiles against v1.x keeps compiling against every later v1.y.
 
 - New functions, option fields, constants and optional interfaces land in minor releases.
 - Deprecated symbols keep working for the whole of v1.
 - Every pull request runs `apidiff` against its base and fails on an incompatible public API change.
-- What exactly is promised, and what can still grow (struct fields, open string sets, new message kinds), is in
+- What is promised, and what can still grow (struct fields, open string sets, new message kinds), is in
   [API.md](API.md). What this module was checked against, including the Claude CLI, is in [UPSTREAM.md](UPSTREAM.md).
 
 ## License

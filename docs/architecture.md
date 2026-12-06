@@ -1,6 +1,6 @@
 # Architecture
 
-This document explains the key design decisions behind the Go SDK and how the components fit together.
+How the SDK's components fit together, and why.
 
 ## Overview
 
@@ -52,7 +52,7 @@ pendingCtrl sync.Map   // requestID(string) → chan controlResult(capacity 1)
 
 ### Write serialization
 
-The `jsonlines.Writer` holds a `sync.Mutex`. This ensures that concurrent writes from the main goroutine (user messages) and callback goroutines (permission/hook responses) never interleave on stdin.
+The `jsonlines.Writer` holds a `sync.Mutex`. So concurrent writes from the main goroutine (user messages) and callback goroutines (permission/hook responses) never interleave on stdin.
 
 ## Layers
 
@@ -60,7 +60,7 @@ The `jsonlines.Writer` holds a `sync.Mutex`. This ensures that concurrent writes
 
 The lowest layer. Wraps `bufio.Scanner` (read) and `io.Writer` + mutex (write). Has no knowledge of JSON semantics — it just frames bytes with newlines.
 
-The scanner uses `bufio.ScanLines` with a 10 MB max token buffer. This is intentionally large because assistant messages can contain entire file contents.
+The scanner uses `bufio.ScanLines` with a 10 MB max token buffer. It is large because assistant messages can contain entire file contents.
 
 Python's SDK accumulated partial lines speculatively because `anyio.TextReceiveStream` could truncate long lines. Go's `bufio.Scanner` with `ScanLines` grows its internal buffer to fit a full line, so no speculative accumulation is needed.
 
@@ -72,13 +72,13 @@ Wire-level types and pure conversion functions. The types mirror the exact JSON 
 - `parser.go` — `ParseLine([]byte) (*WireMessage, error)`: two-pass decode (envelope type, then full struct)
 - `builder.go` — `BuildXxx(...)  ([]byte, error)`: pure marshal functions with no I/O
 
-Unknown message types produce an empty `*WireMessage{}` (all fields nil). This is intentional forward-compatibility: a future CLI version can emit new message types without crashing older SDK versions.
+Unknown message types produce an empty `*WireMessage{}` (all fields nil). A future CLI can emit new message types without crashing older SDK versions.
 
 ### `domains/messages`
 
-Clean public types, decoupled from wire JSON shapes. The `FromWire(*protocol.WireMessage) (*Message, error)` function is the only bridge between the two layers.
+Public types, decoupled from wire JSON shapes. The `FromWire(*protocol.WireMessage) (*Message, error)` function is the only bridge between the two layers.
 
-Key conversion behaviour:
+Conversion behaviour:
 - A `content` field that arrives as a plain JSON `string` is normalised into `[]ContentBlock{{Text: &TextBlock{...}}}`. This handles older or simplified CLI output.
 - Unknown content block types produce an empty `TextBlock` (forward-compat).
 
