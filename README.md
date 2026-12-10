@@ -4,7 +4,7 @@ A Go port of the official [Python SDK](https://github.com/anthropics/claude-agen
 
 Documentation: https://claude-agent-sdk-go.taumatix.dev
 
-> **Upstream: ported from `claude-agent-sdk-python` at [`566e41f`](https://github.com/anthropics/claude-agent-sdk-python/commit/566e41f7a59377885693082d0e8436d8964a0491) (2026-03-30), which is 560 commits behind upstream as of 2026-11-13 — a six-month gap that is still widening.**
+> **Upstream: ported from `claude-agent-sdk-python` at [`566e41f`](https://github.com/anthropics/claude-agent-sdk-python/commit/566e41f7a59377885693082d0e8436d8964a0491) (2026-03-30), which is 585 commits behind upstream as of 2026-12-06 — a six-month gap that is still widening.**
 > The feature surface is the Python SDK as it stood in March 2026, and a test cannot fail for a
 > feature that was never ported. Version 0.2.0 also shipped a bug the green suite could not
 > see: every server-side tool result was discarded, because the SDK matched a wire type the CLI
@@ -88,7 +88,9 @@ for msg, err := range agent.Query(ctx, "Refactor this function to be more idioma
 }
 ```
 
-Iteration ends with a `Result` message (clean completion) or an error. Check `err` on every iteration.
+Check `err` on every iteration, and also require a `Result` message. A failed turn (not logged in, API error, turn
+limit) is a `Result` with `IsError` set, not an error; `msg.Result.Err()` returns it as one. The loop can also end with
+neither, if `claude` exits part way or the context is cancelled.
 
 ### Stateful multi-turn sessions
 
@@ -276,26 +278,22 @@ included. If you opted in to session state yourself, `idle` is the `Query`'s las
 
 ### Tool permission callbacks
 
-Approve or deny tool calls at runtime:
+Approve or deny tool calls that need permission:
 
 ```go
 opts := agent.DefaultOptions()
-opts.ToolPermissionHandler = func(
-    ctx       context.Context,
-    toolName  string,
-    input     json.RawMessage,
-    toolUseID string,
-) (allow bool, reason string) {
-    if toolName == "Bash" {
-        var in struct{ Command string `json:"command"` }
-        json.Unmarshal(input, &in)
-        if strings.Contains(in.Command, "rm") {
-            return false, "destructive commands are not allowed"
-        }
+// Required: without it the CLI never asks, and the function never runs.
+opts.PermissionPromptTool = "stdio"
+opts.ToolPermissionFunc = func(ctx context.Context, req agent.ToolPermissionRequest) agent.PermissionResult {
+    var in struct{ Command string `json:"command"` }
+    if req.ToolName == "Bash" && json.Unmarshal(req.Input, &in) == nil && strings.HasPrefix(in.Command, "go test") {
+        return agent.PermissionResult{Allow: true}
     }
-    return true, ""
+    return agent.PermissionResult{Message: "only go test may run"}
 }
 ```
+
+Calls that `AllowedTools` or the permission mode already approve do not reach the function.
 
 ### Hook handlers
 
@@ -325,6 +323,8 @@ opts.HookHandlers = map[string][]agent.HookMatcher{
 ```
 
 The map key is any [Claude Code hook event name](https://docs.anthropic.com/en/docs/claude-code/hooks). The `continue_` key in the response map is renamed to `continue` before it is sent to the CLI, because `continue` is a Go keyword.
+
+An error returned by a handler is dropped and the tool call proceeds. To block it, return a deny decision.
 
 ### MCP servers
 
@@ -393,24 +393,18 @@ send requests or notifications to the CLI. Tested against the stub CLI only, not
 ```go
 import "github.com/taumatix/claude-agent-sdk-go/domains/sessions"
 
-store, _ := sessions.NewFilesystemStore("")  // defaults to ~/.claude/projects
+// Read a session the CLI wrote: import it from ~/.claude/projects into a store.
+store := sessions.NewMemorySessionStore()
+err := sessions.ImportSessionToStore(ctx, sessionID, store, sessions.ImportOptions{})
 
-// List all sessions
-list, _ := sessions.ListSessions(store, "")
-
-// Read a specific session
-info, msgs, _ := sessions.GetSession(store, sessionID)
-
-// Rename / tag
-sessions.RenameSession(store, sessionID, "My important session")
-sessions.TagSession(store, sessionID, "archived")
-
-// Fork at a specific message index
-newID, _ := sessions.ForkSession(store, sessionID, 5)
-
-// Delete
-sessions.DeleteSession(store, sessionID)
+key := sessions.ProjectKeyForDirectory(projectDir) // the directory the session ran in
+list, err := sessions.ListSessionsFromStore(ctx, store, key, projectDir, 0, 0)
+msgs, err := sessions.GetSessionMessagesFromStore(ctx, store, key, sessionID, 0, 0)
 ```
+
+`RenameSessionViaStore`, `TagSessionViaStore`, `ForkSessionViaStore` and `DeleteSessionViaStore` change a session held
+in a store. The older functions on `FilesystemStore` (`GetSession`, `RenameSession`, `TagSession`) are deprecated and
+do not find sessions the CLI wrote.
 
 #### Mirroring the transcript to your own store
 
@@ -441,14 +435,11 @@ import (
 for msg, err := range agent.Query(ctx, prompt, opts) {
     if err != nil {
         var notFound *sdkerrors.CLINotFoundError
-        var procErr  *sdkerrors.ProcessError
         var initErr  *sdkerrors.InitializeError
 
         switch {
         case errors.As(err, &notFound):
             fmt.Println("claude CLI not found — install with: npm install -g @anthropic-ai/claude-code")
-        case errors.As(err, &procErr):
-            fmt.Printf("process exited %d: %s\n", procErr.ExitCode, procErr.Stderr)
         case errors.As(err, &initErr):
             fmt.Println("handshake failed:", initErr.Msg)
         default:
@@ -459,32 +450,14 @@ for msg, err := range agent.Query(ctx, prompt, opts) {
 }
 ```
 
+The CLI's exit code and stderr are not reported, so run `claude` by hand to see why a handshake failed.
+
 ### Custom transport (testing)
 
-To test code that drives the SDK without spawning a process, inject a fake transport:
-
-```go
-type FakeTransport struct {
-    messages [][]byte
-    idx      int
-}
-
-func (f *FakeTransport) Send(_ context.Context, _ []byte) error { return nil }
-func (f *FakeTransport) Receive(_ context.Context) ([]byte, error) {
-    if f.idx >= len(f.messages) {
-        <-make(chan struct{}) // block
-    }
-    b := f.messages[f.idx]; f.idx++
-    return b, nil
-}
-func (f *FakeTransport) Close() error { return nil }
-
-// In tests:
-opts := agent.DefaultOptions()
-opts.Transport = &FakeTransport{messages: [][]byte{...}}
-```
-
-See `domains/agent/client_test.go` for a complete worked example with automatic initialize-handshake handling.
+To test code that drives the SDK without spawning a process, set `Options.Transport`. A fake has to answer the
+`initialize` control request with the same `request_id`, and its `Receive` has to return when the context or `Close`
+says so; otherwise the query hangs. [`domains/agent/site_example_test.go`](domains/agent/site_example_test.go) has a
+working one (`replay`).
 
 ### Runtime controls
 
