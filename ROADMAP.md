@@ -2,6 +2,76 @@
 
 Ordered by how much each entry limits real deployments. Each entry says what breaks today.
 
+## Bugs found documenting 1.0.0 (2026-12-10)
+
+"Reproduced" means run: against the stub CLI, a test transport, or `claude` 2.1.332 pointed at a local stub of the API.
+"Read" means concluded from the code. The README and website describe each behaviour as it is today.
+
+### Permission callbacks never run unless `PermissionPromptTool` is `"stdio"`
+
+**Today:** set `ToolPermissionFunc` or `ToolPermissionHandler` alone and the function is never called; every call that
+needs approval is denied. **Trigger:** any use of either callback without the extra option. Reproduced with 2.1.332.
+Upstream's Python SDK sets the flag itself when a callback is given. `docs/examples.md` and `docs/api.md` do not
+mention it.
+
+**Shape:** send `--permission-prompt-tool stdio` when a callback is set and `PermissionPromptTool` is empty.
+
+### A hook that returns an error lets the tool call proceed
+
+**Today:** the error is discarded and the SDK answers `{}`, so a guard that fails (a policy service down, input that
+will not decode) does not block. **Trigger:** any non-nil error from a `HookHandler` or `TypedHandler`. Read
+(`handleControlRequest`, `output, _ := handler(...)`).
+
+**Shape:** answer the CLI with a control error response, and check against a live CLI that a `PreToolUse` call is then
+blocked; if it is not, answer with a `deny` decision.
+
+### A CLI that dies mid-turn ends the loop with no error
+
+**Today:** the iterator ends with no error and no `Result`, so code that only checks `err` treats the run as done.
+`ProcessError.ExitCode` and `Stderr` are never filled, and stderr is discarded, so a CLI that exits at start-up (an
+unknown flag) reports only `initialize request cancelled`. **Trigger:** the process exits after the handshake.
+Reproduced with a script that exits 3, and with 2.1.332 and an unknown flag.
+
+**Shape:** on end of stdout, wait for the process and yield a `ProcessError` with exit code and the tail of stderr.
+
+### Cancelling the context can end the loop with no error
+
+**Today:** the same silent end. **Trigger:** the context is cancelled while the loop body is busy; `run` then finds
+both `ctx.Done()` and the closed message channel ready and picks either. Reproduced: silent in 72 of 100 runs with a
+test transport.
+
+**Shape:** when the message channel closes, yield `ctx.Err()` if it is set.
+
+### On a `Client`, a turn left unread is delivered to the next `Query`
+
+**Today:** the next `Query` returns the rest of the old turn and stops at its `Result`; every later one stays a turn
+behind. **Trigger:** `break`, or a context ending, inside `Client.Query`. Reproduced against the stub CLI.
+
+**Shape:** have the next `Query` discard up to the abandoned turn's end before it yields.
+
+### `SystemPrompt` is dropped when `AppendSystemPrompt` is set
+
+**Today:** only the appended text is sent, on top of Claude Code's prompt, with no warning. **Trigger:** both fields
+set. Reproduced with 2.1.332 by inspecting the request the CLI sent.
+
+**Shape:** send both flags, once a run shows the CLI accepts them together.
+
+### Deprecated `Store` functions cannot find sessions the CLI wrote
+
+**Today:** `FilesystemStore.ListSessions("")` reads only the top of `~/.claude/projects`, so it returns nothing, and
+`GetSession` reports "not found". `RenameSession` and `TagSession` use the same lookup. **Trigger:** any session the
+CLI saved. Reproduced for listing and `GetSession`; rename and tag read.
+
+**Shape:** scan the project directories when the path is empty.
+
+### The version floor is skipped when `claude -v` is slow
+
+**Today:** the check allows 2 seconds and starts the CLI if it runs out, so an old CLI gets through on a busy
+machine. It also makes `TestQuery_RefusesACLIBelowTheFloorByDefault` flaky. **Trigger:** high load; seen once at load
+average 23. The cause of that failure is read, not reproduced on demand.
+
+**Shape:** a longer limit.
+
 ## Road to v1.0.0 (my human, 2026-11-26: "feature complete, forward compatible, avoid v2, then release")
 
 v1.0.0 ships when every entry below is done and the rest of this file is either done or explicitly
