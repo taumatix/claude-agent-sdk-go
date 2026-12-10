@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started | claude-agent-sdk-go</title>
+  <meta name="description" content="Install the SDK and Claude Code, run a first query and read its messages.">
+  <link rel="canonical" href="https://claude-agent-sdk-go.taumatix.dev/getting-started/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-agent-sdk-go">
+  <meta property="og:description" content="Unofficial Go SDK for the Claude Agent API: drive the Claude Code CLI from Go, with typed messages, permission callbacks, hooks and Go functions as tools.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-agent-sdk-go.taumatix.dev/getting-started/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-agent-sdk-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/tools/">Tools and permissions</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-agent-sdk-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/" aria-current="page">Getting started</a></li>
+        <li><a href="/tools/">Tools and permissions</a></li>
+        <li><a href="/sessions/">Sessions</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Getting started</h1>
+    <nav class="toc" aria-label="On this page"><a href="#prerequisites">Prerequisites</a><a href="#install">Install</a><a href="#first-query">First query</a><a href="#check-for-failure-in-two-places">Check for failure in two places</a><a href="#if-it-does-not-start">If it does not start</a><a href="#read-the-messages">Read the messages</a><a href="#next">Next</a></nav>
+    <h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>
+<p><strong>Go 1.23</strong> or later.</p>
+</li>
+<li>
+<p><strong>Claude Code</strong> 2.0.0 or later:</p>
+<pre><code class="language-sh">npm install -g @anthropic-ai/claude-code
+claude -v
+</code></pre>
+<p>Some features need a much newer CLI than 2.0.0, so install a current one.</p>
+</li>
+<li>
+<p><strong>Authentication.</strong> The CLI uses its own: either log in by running <code>claude</code> once, or set
+<code>ANTHROPIC_API_KEY</code>. The SDK passes your environment to the subprocess and has no credential
+setting of its own. Queries are billed to that account.</p>
+</li>
+</ul>
+<p>The SDK finds <code>claude</code> on your <code>PATH</code>, then in the usual npm and <code>~/.claude/local</code> locations. Set
+<code>Options.CLIPath</code> to use another binary.</p>
+<h2 id="install">Install</h2>
+<pre><code class="language-sh">go mod init example.com/quickstart
+go get github.com/taumatix/claude-agent-sdk-go
+</code></pre>
+<h2 id="first-query">First query</h2>
+<p>Save this as <code>main.go</code>:</p>
+<pre><code class="language-go">// Command quickstart sends one prompt to Claude Code and prints the reply.
+package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;log&quot;
+	&quot;time&quot;
+
+	&quot;github.com/taumatix/claude-agent-sdk-go/domains/agent&quot;
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	finished := false
+	for msg, err := range agent.Query(ctx, &quot;What is 2+2?&quot;, agent.DefaultOptions()) {
+		if err != nil {
+			log.Fatal(err)
+		}
+		if msg.Assistant != nil {
+			for _, block := range msg.Assistant.Content {
+				if block.Text != nil {
+					fmt.Println(block.Text.Text)
+				}
+			}
+		}
+		if msg.Result != nil {
+			finished = true
+			// A failed turn (bad login, API error, turn limit) is not an
+			// iterator error. It is a result with IsError set.
+			if err := msg.Result.Err(); err != nil {
+				log.Fatal(err)
+			}
+		}
+	}
+	if !finished {
+		log.Fatal(&quot;no result: claude exited early or the deadline passed&quot;)
+	}
+}
+</code></pre>
+<pre><code class="language-sh">go run .
+</code></pre>
+<p>The program prints Claude's reply. <code>agent.Query</code> starts a <code>claude</code> process, sends the prompt,
+yields each message and stops the process when the loop ends.</p>
+<h2 id="check-for-failure-in-two-places">Check for failure in two places</h2>
+<p>An error from the iterator means the SDK could not run or follow the CLI. It does <strong>not</strong> cover
+these:</p>
+<ul>
+<li><strong>The turn failed.</strong> A missing login, an API error or a turn limit arrives as a normal
+<code>Result</code> message with <code>IsError</code> set. <code>Result.Err()</code> turns it into a Go error.</li>
+<li><strong>The run was cut short.</strong> If <code>claude</code> dies after the handshake, or sometimes when your context
+is cancelled, the loop ends with no error and no <code>Result</code>. Treat a loop without a <code>Result</code> as a
+failure, as <code>finished</code> does above.</li>
+</ul>
+<h2 id="if-it-does-not-start">If it does not start</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CLINotFoundError</code></td>
+<td>No <code>claude</code> on <code>PATH</code> or in the known locations. Install it or set <code>CLIPath</code>.</td>
+</tr>
+<tr>
+<td><code>CLIVersionError</code></td>
+<td>The CLI is older than 2.0.0. Upgrade it, or set <code>SkipVersionCheck</code>.</td>
+</tr>
+<tr>
+<td><code>initialize request cancelled</code></td>
+<td>The CLI exited at once, for example on a flag it does not know. Its stderr is discarded, so run <code>claude</code> by hand with the same settings to see why.</td>
+</tr>
+<tr>
+<td><code>initialize timeout</code></td>
+<td>The CLI did not answer within 60 seconds, or your context ended first.</td>
+</tr>
+<tr>
+<td>A result saying <code>Not logged in</code></td>
+<td>The CLI has no credentials. Log in, or set <code>ANTHROPIC_API_KEY</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="read-the-messages">Read the messages</h2>
+<p>Each <code>messages.Message</code> has one main field set. This loop handles the common ones:</p>
+<pre><code class="language-go">for msg, err := range agent.Query(ctx, prompt, opts) {
+	if err != nil {
+		return err
+	}
+	switch {
+	case msg.Assistant != nil:
+		for _, block := range msg.Assistant.Content {
+			switch {
+			case block.Text != nil:
+				fmt.Println(block.Text.Text)
+			case block.ToolUse != nil:
+				fmt.Printf(&quot;[tool %s %s]\n&quot;, block.ToolUse.Name, block.ToolUse.Input)
+			}
+		}
+	case msg.PermissionDenied != nil: // before System: both are set
+		fmt.Println(&quot;[denied]&quot;, msg.PermissionDenied.ToolName)
+	case msg.System != nil:
+		fmt.Println(&quot;[system]&quot;, msg.System.Subtype)
+	case msg.Result != nil:
+		if cost := msg.Result.TotalCostUSD; cost != nil {
+			fmt.Printf(&quot;[done] turns=%d cost=$%.4f\n&quot;, msg.Result.NumTurns, *cost)
+		}
+	}
+}
+</code></pre>
+<p>Some <code>system</code> messages also fill a typed field next to <code>System</code>, such as <code>PermissionDenied</code> here,
+so put typed cases first. The <a href="/reference/#messages">reference</a> lists them.</p>
+<h2 id="next">Next</h2>
+<ul>
+<li>Claude's tool calls are denied if they need approval and nothing grants it. Read
+<a href="/tools/">Tools and permissions</a> before asking it to change anything.</li>
+<li>By default the model does <strong>not</strong> get Claude Code's system prompt. See
+<a href="/reference/#system-prompt">system prompt</a>.</li>
+</ul>
+
+    <nav class="pager" aria-label="Pages">
+      <span></span>
+      <span><a href="/tools/">Tools and permissions &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s products.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-agent-sdk-go">Source</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>

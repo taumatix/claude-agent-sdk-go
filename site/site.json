@@ -1,0 +1,20 @@
+{
+  "repo": "claude-agent-sdk-go",
+  "title": "claude-agent-sdk-go",
+  "description": "Unofficial Go SDK for the Claude Agent API: drive the Claude Code CLI from Go, with typed messages, permission callbacks, hooks and Go functions as tools.",
+  "headline": "Run *Claude Code* from your Go program",
+  "lede": "An unofficial Go port of Anthropic's Python Agent SDK. It starts the claude CLI, streams its messages as a Go range iterator, and lets your code approve tool calls, run hooks and serve tools.",
+  "status": "stable",
+  "license": "Apache-2.0",
+  "install": "go get github.com/taumatix/claude-agent-sdk-go",
+  "godoc": "https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go",
+  "footer_note": "An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic's products.",
+  "pages": [
+    {"slug": "getting-started", "title": "Getting started", "summary": "Install the SDK and Claude Code, run a first query and read its messages.", "nav": true},
+    {"slug": "tools", "title": "Tools and permissions", "summary": "Decide which tools run, hook into the run, and give Claude Go functions to call.", "nav": true},
+    {"slug": "sessions", "title": "Sessions", "summary": "Multi-turn conversations, resume, reading past transcripts and copying them to your own store."},
+    {"slug": "reference", "title": "Reference", "summary": "Options and the CLI flags they become, message types, errors and environment variables.", "nav": true},
+    {"slug": "how-it-works", "title": "How it works", "summary": "The subprocess, when a query ends, deadlines, goroutines and testing without the CLI."},
+    {"slug": "limits", "title": "Limits and stability", "summary": "Known gaps, what has not been checked against a live CLI, versioning and the upstream pin."}
+  ]
+}

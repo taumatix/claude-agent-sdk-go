@@ -8,6 +8,8 @@ import (
 	subprocess "github.com/taumatix/claude-agent-sdk-go/domains/transport/subprocess"
 )
 
+//go:generate go run github.com/taumatix/taumatix.github.io/sitegen@v0.1.0 -dir ../../site
+
 // Query executes a one-shot prompt and returns a range iterator over response messages.
 //
 // Usage:

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sessions | claude-agent-sdk-go</title>
+  <meta name="description" content="Multi-turn conversations, resume, reading past transcripts and copying them to your own store.">
+  <link rel="canonical" href="https://claude-agent-sdk-go.taumatix.dev/sessions/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-agent-sdk-go">
+  <meta property="og:description" content="Unofficial Go SDK for the Claude Agent API: drive the Claude Code CLI from Go, with typed messages, permission callbacks, hooks and Go functions as tools.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-agent-sdk-go.taumatix.dev/sessions/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-agent-sdk-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/tools/">Tools and permissions</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-agent-sdk-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/tools/">Tools and permissions</a></li>
+        <li><a href="/sessions/" aria-current="page">Sessions</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Sessions</h1>
+    <nav class="toc" aria-label="On this page"><a href="#several-turns-in-one-process">Several turns in one process</a><a href="#resume-a-conversation">Resume a conversation</a><a href="#read-past-sessions">Read past sessions</a><a href="#copy-transcripts-to-your-own-storage">Copy transcripts to your own storage</a><a href="#write-a-store">Write a store</a></nav>
+    <h2 id="several-turns-in-one-process">Several turns in one process</h2>
+<p><code>agent.Query</code> starts a new CLI for each prompt. <code>agent.Client</code> keeps one running, so later prompts
+see earlier ones:</p>
+<pre><code class="language-go">client := agent.NewClient(opts)
+if err := client.Connect(ctx); err != nil {
+	return err
+}
+defer client.Disconnect()
+
+for _, prompt := range []string{
+	&quot;List the Go files in this directory.&quot;,
+	&quot;Which of them is the largest?&quot;,
+} {
+	for msg, err := range client.Query(ctx, prompt) {
+		if err != nil {
+			return err
+		}
+		if msg.Result != nil {
+			fmt.Println(msg.Result.Result)
+		}
+	}
+}
+</code></pre>
+<p>Two rules:</p>
+<ul>
+<li><strong>The context you pass to <code>Connect</code> bounds the whole connection.</strong> When it ends, the CLI is
+killed. Put per-turn deadlines on <code>Query</code>.</li>
+<li><strong>Read each <code>Query</code> to the end.</strong> If you <code>break</code> or its context ends, the rest of that turn
+stays queued and is delivered to your next <code>Query</code>. <code>Disconnect</code> and connect again instead.</li>
+</ul>
+<p>While connected you can also call <code>Interrupt</code>, <code>SetModel</code>, <code>SetPermissionMode</code>, <code>ContextUsage</code>,
+<code>StopTask</code> and <code>RewindFiles</code>. Apart from <code>Interrupt</code>, these wait for a reply; call them between
+queries or from another goroutine, with a deadline.</p>
+<h2 id="resume-a-conversation">Resume a conversation</h2>
+<p>The CLI saves each session. <code>Result.SessionID</code> names it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ResumeSessionID</code></td>
+<td>Continue that session.</td>
+</tr>
+<tr>
+<td><code>ContinueSession</code></td>
+<td>Continue the most recent session in the working directory.</td>
+</tr>
+<tr>
+<td><code>ForkSession</code></td>
+<td>With either of the above, branch into a new session ID.</td>
+</tr>
+<tr>
+<td><code>SessionID</code></td>
+<td>Choose the ID of a new session (a UUID).</td>
+</tr>
+<tr>
+<td><code>NoSessionPersistence</code></td>
+<td>Do not save the session; it cannot be resumed.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="read-past-sessions">Read past sessions</h2>
+<p>Import a session the CLI wrote into a store, then list and read it:</p>
+<pre><code class="language-go">store := sessions.NewMemorySessionStore()
+// Reads ~/.claude/projects (or $CLAUDE_CONFIG_DIR/projects).
+if err := sessions.ImportSessionToStore(ctx, sessionID, store, sessions.ImportOptions{}); err != nil {
+	return err
+}
+
+key := sessions.ProjectKeyForDirectory(projectDir)
+list, err := sessions.ListSessionsFromStore(ctx, store, key, projectDir, 0, 0) // 0, 0: no limit, no offset
+if err != nil {
+	return err
+}
+for _, s := range list {
+	msgs, err := sessions.GetSessionMessagesFromStore(ctx, store, key, s.SessionID, 0, 0)
+	if err != nil {
+		return err
+	}
+	fmt.Printf(&quot;%s %q: %d messages\n&quot;, s.SessionID, s.Summary, len(msgs))
+}
+</code></pre>
+<p>Pass the working directory the session ran in as <code>projectDir</code>.</p>
+<p>Do not use the deprecated <code>sessions.GetSession</code>, <code>RenameSession</code> and <code>TagSession</code> on a
+<code>FilesystemStore</code> for sessions the CLI wrote: they look only at the top of <code>~/.claude/projects</code>
+and report the session as not found.</p>
+<h2 id="copy-transcripts-to-your-own-storage">Copy transcripts to your own storage</h2>
+<p>Set <code>Options.SessionStore</code> and the CLI mirrors the transcript to it while it runs:</p>
+<pre><code class="language-go">opts := agent.DefaultOptions()
+opts.SessionStore = sessions.NewFileSessionStore(dir)
+</code></pre>
+<p>The CLI still writes its own copy. <code>FileSessionStore</code> keeps JSON-lines files and
+<code>MemorySessionStore</code> keeps them in memory. A failed append is retried twice, then reported as a
+<code>system</code> message with subtype <code>mirror_error</code>; read <code>msg.System.Raw</code>. The session carries on.</p>
+<p>Entries are batched and appended when a result arrives. Set
+<code>SessionStoreFlush: agent.SessionStoreFlushEager</code> to append each one as it comes.</p>
+<h2 id="write-a-store">Write a store</h2>
+<p>A store needs <code>Append</code> and <code>Load</code>. Add <code>SessionLister</code>, <code>SessionDeleter</code> and <code>SubkeyLister</code> to
+support listing, deletion and subagent transcripts. Skip an entry whose <code>uuid</code> you already hold,
+because a retried batch can overlap one that partly landed. <code>Append</code> runs on the goroutine that
+reads the CLI, so a slow store slows the run.</p>
+<p>Check your implementation with the conformance suite:</p>
+<pre><code class="language-go">func TestMyStore(t *testing.T) {
+    sessionstoretest.Run(t, func(t *testing.T) sessions.SessionStore {
+        return newMyStore(t)
+    })
+}
+</code></pre>
+<p>On any store you can then use <code>RenameSessionViaStore</code>, <code>TagSessionViaStore</code>,
+<code>DeleteSessionViaStore</code>, <code>ForkSessionViaStore</code>, <code>ListSubagentsFromStore</code> and
+<code>GetSubagentMessagesFromStore</code>. Resuming a session <strong>from</strong> a store is not implemented: the CLI
+resumes from its local files.</p>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/tools/">&larr; Tools and permissions</a></span>
+      <span><a href="/reference/">Reference &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s products.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-agent-sdk-go">Source</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>
