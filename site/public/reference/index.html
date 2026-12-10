@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference | claude-agent-sdk-go</title>
+  <meta name="description" content="Options and the CLI flags they become, message types, errors and environment variables.">
+  <link rel="canonical" href="https://claude-agent-sdk-go.taumatix.dev/reference/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-agent-sdk-go">
+  <meta property="og:description" content="Unofficial Go SDK for the Claude Agent API: drive the Claude Code CLI from Go, with typed messages, permission callbacks, hooks and Go functions as tools.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-agent-sdk-go.taumatix.dev/reference/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-agent-sdk-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/tools/">Tools and permissions</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-agent-sdk-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/tools/">Tools and permissions</a></li>
+        <li><a href="/sessions/">Sessions</a></li>
+        <li><a href="/reference/" aria-current="page">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Reference</h1>
+    <nav class="toc" aria-label="On this page"><a href="#packages">Packages</a><a href="#options">Options</a><a href="#messages">Messages</a><a href="#errors">Errors</a><a href="#environment-variables">Environment variables</a></nav>
+    <h2 id="packages">Packages</h2>
+<p>All under <code>github.com/taumatix/claude-agent-sdk-go/domains/</code>. Full signatures are on
+<a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">pkg.go.dev</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent</code></td>
+<td><code>Query</code>, <code>Client</code>, <code>Options</code>, permissions, hooks, in-process tools</td>
+</tr>
+<tr>
+<td><code>messages</code></td>
+<td><code>Message</code> and content blocks</td>
+</tr>
+<tr>
+<td><code>sessions</code></td>
+<td>Session stores and transcript functions</td>
+</tr>
+<tr>
+<td><code>errors</code></td>
+<td>Error types</td>
+</tr>
+<tr>
+<td><code>transport</code></td>
+<td>The <code>Transport</code> interface; <code>transport/subprocess</code> runs the CLI</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="options">Options</h2>
+<p>An empty field sends no flag, apart from the system prompt.</p>
+<h3 id="system-prompt">System prompt</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fields set</th>
+<th>The model gets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>A one-line agent prompt, not Claude Code's. The SDK sends <code>--system-prompt &quot;&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>SystemPrompt</code></td>
+<td>Your prompt in its place.</td>
+</tr>
+<tr>
+<td><code>AppendSystemPrompt</code></td>
+<td>Claude Code's prompt, then your text.</td>
+</tr>
+<tr>
+<td>both</td>
+<td>Claude Code's prompt and <code>AppendSystemPrompt</code>. <strong><code>SystemPrompt</code> is dropped.</strong></td>
+</tr>
+<tr>
+<td><code>SystemPromptFile</code></td>
+<td>The file's contents, plus <code>AppendSystemPrompt</code>. <code>SystemPrompt</code> is not sent.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="model-and-limits">Model and limits</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>CLI flag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Model</code>, <code>FallbackModel</code></td>
+<td><code>--model</code>, <code>--fallback-model</code></td>
+</tr>
+<tr>
+<td><code>MaxTurns</code></td>
+<td><code>--max-turns</code></td>
+</tr>
+<tr>
+<td><code>MaxBudgetUSD</code></td>
+<td><code>--max-budget-usd</code></td>
+</tr>
+<tr>
+<td><code>TaskBudget</code></td>
+<td><code>--task-budget</code></td>
+</tr>
+<tr>
+<td><code>Effort</code></td>
+<td><code>--effort</code></td>
+</tr>
+<tr>
+<td><code>Thinking</code>, <code>ThinkingDisplay</code></td>
+<td><code>--thinking</code>, <code>--thinking-display</code></td>
+</tr>
+<tr>
+<td><code>MaxThinkingTokens</code></td>
+<td><code>--max-thinking-tokens</code> (ignored when <code>Thinking</code> is set)</td>
+</tr>
+<tr>
+<td><code>Betas</code></td>
+<td><code>--betas</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Effort</code>, <code>Thinking</code>, <code>ThinkingDisplay</code>, <code>SettingSources</code> and <code>Betas</code> are strings with constants
+such as <code>agent.EffortHigh</code> and <code>agent.ThinkingAdaptive</code>, so a newer CLI's values work too.</p>
+<h3 id="tools-and-permissions">Tools and permissions</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Effect or flag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Tools</code></td>
+<td><code>--tools</code>: which built-in tools exist</td>
+</tr>
+<tr>
+<td><code>AllowedTools</code>, <code>DisallowedTools</code></td>
+<td><code>--allowedTools</code>, <code>--disallowedTools</code></td>
+</tr>
+<tr>
+<td><code>PermissionMode</code></td>
+<td><code>--permission-mode</code>: <code>default</code>, <code>acceptEdits</code>, <code>plan</code>, <code>bypassPermissions</code></td>
+</tr>
+<tr>
+<td><code>PermissionPromptTool</code></td>
+<td><code>--permission-prompt-tool</code>; <code>&quot;stdio&quot;</code> for the callback</td>
+</tr>
+<tr>
+<td><code>PermissionPrompts</code></td>
+<td><code>--permission-prompts</code>: <code>host</code> or <code>none</code></td>
+</tr>
+<tr>
+<td><code>ToolPermissionFunc</code></td>
+<td><a href="/tools/#decide-each-call-in-go">Your callback</a></td>
+</tr>
+<tr>
+<td><code>HookHandlers</code></td>
+<td><a href="/tools/#hooks">Your hooks</a></td>
+</tr>
+<tr>
+<td><code>IncludeHookEvents</code></td>
+<td><code>--include-hook-events</code></td>
+</tr>
+<tr>
+<td><code>Sandbox</code></td>
+<td>Merged into <code>--settings</code> under <code>sandbox</code></td>
+</tr>
+<tr>
+<td><code>MCPServers</code>, <code>StrictMCPConfig</code></td>
+<td><code>--mcp-config</code>, <code>--strict-mcp-config</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="session-and-environment">Session and environment</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Effect or flag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SessionID</code>, <code>ResumeSessionID</code></td>
+<td><code>--session-id</code>, <code>--resume</code></td>
+</tr>
+<tr>
+<td><code>ContinueSession</code>, <code>ForkSession</code></td>
+<td><code>--continue</code>, <code>--fork-session</code></td>
+</tr>
+<tr>
+<td><code>NoSessionPersistence</code></td>
+<td><code>--no-session-persistence</code></td>
+</tr>
+<tr>
+<td><code>SessionStore</code>, <code>SessionStoreFlush</code></td>
+<td><a href="/sessions/#copy-transcripts-to-your-own-storage">Transcript mirroring</a></td>
+</tr>
+<tr>
+<td><code>FromPR</code></td>
+<td><code>--from-pr</code></td>
+</tr>
+<tr>
+<td><code>WorkingDirectory</code>, <code>AddDirs</code></td>
+<td>The process directory; <code>--add-dir</code></td>
+</tr>
+<tr>
+<td><code>Worktree</code>, <code>WorktreeName</code></td>
+<td><code>--worktree</code></td>
+</tr>
+<tr>
+<td><code>Settings</code>, <code>SettingSources</code></td>
+<td><code>--settings</code>, <code>--setting-sources</code></td>
+</tr>
+<tr>
+<td><code>Agents</code></td>
+<td><code>--agents</code>: subagents with a description and prompt</td>
+</tr>
+<tr>
+<td><code>PluginDirs</code>, <code>PluginURLs</code></td>
+<td><code>--plugin-dir</code>, <code>--plugin-url</code></td>
+</tr>
+<tr>
+<td><code>DisableSlashCommands</code>, <code>Brief</code></td>
+<td><code>--disable-slash-commands</code>, <code>--brief</code></td>
+</tr>
+<tr>
+<td><code>JSONSchema</code></td>
+<td><code>--json-schema</code>; the answer is in <code>Result.StructuredOutput</code></td>
+</tr>
+<tr>
+<td><code>IncludePartialMessages</code></td>
+<td><code>--include-partial-messages</code>; fills <code>StreamEvent</code></td>
+</tr>
+<tr>
+<td><code>ExtraArgs</code></td>
+<td>Any other flag; an empty value sends the bare flag</td>
+</tr>
+<tr>
+<td><code>Env</code></td>
+<td>Added to the inherited environment</td>
+</tr>
+<tr>
+<td><code>CLIPath</code>, <code>SkipVersionCheck</code></td>
+<td>Which binary, and whether to check its version</td>
+</tr>
+<tr>
+<td><code>Transport</code></td>
+<td>Replaces the subprocess</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="messages">Messages</h2>
+<p>Main fields of <code>messages.Message</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Assistant</code></td>
+<td>Model output, as content blocks</td>
+</tr>
+<tr>
+<td><code>User</code></td>
+<td>User turns, including tool results</td>
+</tr>
+<tr>
+<td><code>System</code></td>
+<td>CLI events; <code>Subtype</code> says which, <code>Raw</code> has the whole message</td>
+</tr>
+<tr>
+<td><code>Result</code></td>
+<td>End of a turn: <code>NumTurns</code>, <code>TotalCostUSD</code>, <code>IsError</code>, <code>Result</code>, <code>Usage</code> and more</td>
+</tr>
+<tr>
+<td><code>StreamEvent</code></td>
+<td>Partial output, with <code>IncludePartialMessages</code></td>
+</tr>
+<tr>
+<td><code>RateLimit</code></td>
+<td>Rate limit status changed</td>
+</tr>
+<tr>
+<td><code>ConvReset</code></td>
+<td>The conversation was replaced; running totals restart</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>TotalCostUSD</code> is a pointer; check it before dereferencing.</p>
+<p>Typed fields set together with <code>System</code>: <code>Init</code>, <code>TaskStarted</code>, <code>TaskProgress</code>, <code>TaskUpdated</code>,
+<code>TaskNotification</code>, <code>HookEvent</code>, <code>BackgroundTasksChanged</code>, <code>SessionStateChanged</code>,
+<code>PermissionDenied</code>, <code>APIRetry</code>, <code>ThinkingTokens</code>, <code>CompactBoundary</code>, <code>Informational</code>.
+<code>SessionStateChanged</code> is sent only if you set <code>CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1</code>.
+<code>SystemMessage.Data</code> is deprecated and always nil.</p>
+<p>Content blocks: <code>Text</code>, <code>Thinking</code>, <code>ToolUse</code>, <code>ToolResult</code>, <code>ServerToolUse</code>, <code>ServerToolResult</code>,
+and <code>Unknown</code> for a type this version does not model, with its raw JSON.</p>
+<p>New message kinds and values can appear in minor releases, so give every switch a <code>default</code> or
+ignore what you do not match.</p>
+<h2 id="errors">Errors</h2>
+<p>Match with <code>errors.As</code>:</p>
+<pre><code class="language-go">finished := false
+for msg, err := range agent.Query(ctx, &quot;Review the open diff.&quot;, opts) {
+	if err != nil {
+		var notFound *sdkerrors.CLINotFoundError
+		var tooOld *sdkerrors.CLIVersionError
+		var handshake *sdkerrors.InitializeError
+		switch {
+		case errors.As(err, &amp;notFound):
+			return fmt.Errorf(&quot;install Claude Code first: %w&quot;, err)
+		case errors.As(err, &amp;tooOld):
+			return fmt.Errorf(&quot;upgrade Claude Code: %w&quot;, err)
+		case errors.As(err, &amp;handshake):
+			return fmt.Errorf(&quot;claude did not start (run the same options by hand): %w&quot;, err)
+		}
+		return err // includes ctx.Err() when your deadline passes
+	}
+	if msg.Result != nil {
+		finished = true
+		if err := msg.Result.Err(); err != nil {
+			var failed *messages.ResultError
+			if errors.As(err, &amp;failed) &amp;&amp; failed.Result.APIErrorStatus != nil {
+				log.Printf(&quot;API status %d&quot;, *failed.Result.APIErrorStatus)
+			}
+			return err
+		}
+	}
+}
+// A cancelled context can also end the loop without an error.
+if err := ctx.Err(); err != nil {
+	return err
+}
+if !finished {
+	return errors.New(&quot;claude exited before sending a result&quot;)
+}
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Returned when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CLINotFoundError</code></td>
+<td>No CLI at <code>CLIPath</code> or in the search locations</td>
+</tr>
+<tr>
+<td><code>CLIVersionError</code></td>
+<td>CLI older than 2.0.0. If <code>claude -v</code> fails or takes over 2 seconds, the CLI is started anyway.</td>
+</tr>
+<tr>
+<td><code>CLIConnectionError</code></td>
+<td>The process could not be started</td>
+</tr>
+<tr>
+<td><code>InitializeError</code></td>
+<td>The handshake failed or timed out; also a control request cut off by the CLI</td>
+</tr>
+<tr>
+<td><code>ProcessError</code></td>
+<td>Reading from the CLI failed, or it reported a fatal error. <code>ExitCode</code> and <code>Stderr</code> are not filled in.</td>
+</tr>
+<tr>
+<td><code>CLIJSONDecodeError</code></td>
+<td>A line from the CLI was not valid JSON for its type</td>
+</tr>
+<tr>
+<td><code>ResultError</code></td>
+<td>In <code>messages</code>: what <code>Result.Err()</code> returns for a failed turn</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="environment-variables">Environment variables</h2>
+<p>Set these in <code>Options.Env</code> or in your own environment.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ANTHROPIC_API_KEY</code></td>
+<td>Read by the CLI to authenticate</td>
+</tr>
+<tr>
+<td><code>CLAUDE_CONFIG_DIR</code></td>
+<td>Where the CLI and the session functions keep files</td>
+</tr>
+<tr>
+<td><code>CLAUDE_AGENT_SDK_SKIP_VERSION_CHECK=1</code></td>
+<td>Skip the version check (your own environment only)</td>
+</tr>
+<tr>
+<td><code>CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS</code></td>
+<td>Longest wait for the CLI after a result; default 600000</td>
+</tr>
+<tr>
+<td><code>CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1</code></td>
+<td>Deliver <code>idle</code>, <code>running</code>, <code>requires_action</code> messages</td>
+</tr>
+<tr>
+<td><code>CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING</code></td>
+<td>Needed for <code>Client.RewindFiles</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The SDK also sets <code>CLAUDE_CODE_ENTRYPOINT=sdk-go</code> and <code>CLAUDE_CODE_SDK_READS_SESSION_STATE</code>, and
+removes <code>CLAUDECODE</code> from the inherited environment.</p>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/sessions/">&larr; Sessions</a></span>
+      <span><a href="/how-it-works/">How it works &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s products.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-agent-sdk-go">Source</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>

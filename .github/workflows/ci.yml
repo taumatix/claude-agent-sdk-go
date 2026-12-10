@@ -118,3 +118,16 @@ jobs:
             exit 1
           fi
           echo "No incompatible public API changes."
+
+  website:
+    name: Website is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Check site/public matches site/src
+        run: go run github.com/taumatix/taumatix.github.io/sitegen@v0.1.0 -dir site -check

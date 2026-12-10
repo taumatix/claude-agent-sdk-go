@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works | claude-agent-sdk-go</title>
+  <meta name="description" content="The subprocess, when a query ends, deadlines, goroutines and testing without the CLI.">
+  <link rel="canonical" href="https://claude-agent-sdk-go.taumatix.dev/how-it-works/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-agent-sdk-go">
+  <meta property="og:description" content="Unofficial Go SDK for the Claude Agent API: drive the Claude Code CLI from Go, with typed messages, permission callbacks, hooks and Go functions as tools.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-agent-sdk-go.taumatix.dev/how-it-works/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-agent-sdk-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/tools/">Tools and permissions</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-agent-sdk-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/tools/">Tools and permissions</a></li>
+        <li><a href="/sessions/">Sessions</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/" aria-current="page">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>How it works</h1>
+    <nav class="toc" aria-label="On this page"><a href="#one-process-two-pipes">One process, two pipes</a><a href="#when-a-query-ends">When a Query ends</a><a href="#deadlines-and-goroutines">Deadlines and goroutines</a><a href="#test-without-the-cli">Test without the CLI</a></nav>
+    <h2 id="one-process-two-pipes">One process, two pipes</h2>
+<p>The SDK runs <code>claude</code> with <code>--output-format stream-json --input-format stream-json</code>, turns your
+<code>Options</code> into flags, and exchanges one JSON object per line over stdin and stdout.</p>
+<ol>
+<li>The SDK sends an <code>initialize</code> request that registers your hooks.</li>
+<li>It sends your prompt.</li>
+<li>The CLI streams messages. When it needs your code (a permission, a hook, an in-process tool)
+it sends a request on stdout, and the SDK writes the answer to stdin.</li>
+<li>A <code>result</code> message ends the turn.</li>
+<li>The SDK closes stdin. If the CLI has not exited after 5 seconds it is interrupted, and after
+5 more it is killed.</li>
+</ol>
+<p>The CLI's stderr is discarded.</p>
+<h2 id="when-a-query-ends">When a Query ends</h2>
+<p>Usually at the first <code>Result</code>. A background agent that finishes later wakes the session for
+another turn, which may need your hooks, so the loop stays open for it and you can see more than
+one <code>Result</code>. Background shells and monitors are not waited for.</p>
+<p>The SDK learns this from the CLI's session state where the CLI reports it, and otherwise from the
+task messages. After a result, the wait for the CLI is capped by
+<code>CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS</code>, ten minutes by default. A background agent that is still
+running is <strong>not</strong> capped. If your prompts can start agents, set a context deadline.</p>
+<h2 id="deadlines-and-goroutines">Deadlines and goroutines</h2>
+<ul>
+<li>Cancelling the context passed to <code>Query</code> ends the loop and stops the CLI. The loop does not
+always yield the context's error, especially if your loop body was busy at that moment, so check
+<code>ctx.Err()</code> after it.</li>
+<li>Breaking out of the loop stops a <code>Query</code> at once. For a <code>Client</code>, see
+<a href="/sessions/#several-turns-in-one-process">Sessions</a>.</li>
+<li>Hooks, permission callbacks and tool handlers run on their own goroutines, possibly several at
+once. Protect shared state.</li>
+<li>Up to 64 messages are buffered. A loop body that blocks longer than that stalls the reading of
+the CLI, including its requests to your callbacks.</li>
+</ul>
+<h2 id="test-without-the-cli">Test without the CLI</h2>
+<p>Set <code>Options.Transport</code> to drive your code from canned lines, with no process, network or cost. A
+fake has to answer the <code>initialize</code> request with the same <code>request_id</code>, and its <code>Receive</code> has to
+return when the context or <code>Close</code> says so. This one does both:</p>
+<pre><code class="language-go">// replay is a transport.Transport that plays back canned CLI output: no
+// process, no network. It answers the SDK's handshake, then sends your lines.
+type replay struct {
+	lines []string
+	out   chan []byte
+	done  chan struct{}
+	once  sync.Once
+}
+
+func newReplay(lines ...string) *replay {
+	return &amp;replay{lines: lines, out: make(chan []byte, len(lines)+1), done: make(chan struct{})}
+}
+
+func (r *replay) Send(_ context.Context, data []byte) error {
+	var in struct {
+		Type      string `json:&quot;type&quot;`
+		RequestID string `json:&quot;request_id&quot;`
+	}
+	if err := json.Unmarshal(data, &amp;in); err != nil {
+		return err
+	}
+	switch in.Type {
+	case &quot;control_request&quot;:
+		r.out &lt;- fmt.Appendf(nil,
+			`{&quot;type&quot;:&quot;control_response&quot;,&quot;response&quot;:{&quot;subtype&quot;:&quot;success&quot;,&quot;request_id&quot;:%q,&quot;response&quot;:{}}}`,
+			in.RequestID)
+	case &quot;user&quot;:
+		for _, line := range r.lines {
+			r.out &lt;- []byte(line)
+		}
+	}
+	return nil
+}
+
+func (r *replay) Receive(ctx context.Context) ([]byte, error) {
+	select {
+	case line := &lt;-r.out:
+		return line, nil
+	case &lt;-ctx.Done():
+		return nil, ctx.Err()
+	case &lt;-r.done:
+		return nil, io.EOF
+	}
+}
+
+func (r *replay) Close() error {
+	r.once.Do(func() { close(r.done) })
+	return nil
+}
+</code></pre>
+<pre><code class="language-go">opts := agent.DefaultOptions()
+opts.Transport = newReplay(
+    `{&quot;type&quot;:&quot;assistant&quot;,&quot;session_id&quot;:&quot;s&quot;,&quot;message&quot;:{&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;hi&quot;}]}}`,
+    `{&quot;type&quot;:&quot;result&quot;,&quot;subtype&quot;:&quot;success&quot;,&quot;session_id&quot;:&quot;s&quot;,&quot;is_error&quot;:false,&quot;num_turns&quot;:1,&quot;result&quot;:&quot;hi&quot;}`,
+)
+</code></pre>
+<p>A transport is used once: make a new one for each <code>Query</code>.</p>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/reference/">&larr; Reference</a></span>
+      <span><a href="/limits/">Limits and stability &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s products.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-agent-sdk-go">Source</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>

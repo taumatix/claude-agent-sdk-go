@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tools and permissions | claude-agent-sdk-go</title>
+  <meta name="description" content="Decide which tools run, hook into the run, and give Claude Go functions to call.">
+  <link rel="canonical" href="https://claude-agent-sdk-go.taumatix.dev/tools/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta property="og:title" content="claude-agent-sdk-go">
+  <meta property="og:description" content="Unofficial Go SDK for the Claude Agent API: drive the Claude Code CLI from Go, with typed messages, permission callbacks, hooks and Go functions as tools.">
+  <meta property="og:image" content="https://taumatix.dev/assets/og.png">
+  <meta property="og:url" content="https://claude-agent-sdk-go.taumatix.dev/tools/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <img src="/assets/logo.png" width="32" height="32" alt="">
+      claude-agent-sdk-go <small>by Taumatix</small>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/getting-started/">Getting started</a>
+      <a href="/tools/">Tools and permissions</a>
+      <a href="/reference/">Reference</a>
+      <a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn" href="https://github.com/taumatix/claude-agent-sdk-go">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Toggle colour theme">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14V1z"/><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap docs">
+  <aside class="side">
+    <details open>
+      <summary>Documentation</summary>
+      <ul>
+        <li><a href="/">Overview</a></li>
+        <li><a href="/getting-started/">Getting started</a></li>
+        <li><a href="/tools/" aria-current="page">Tools and permissions</a></li>
+        <li><a href="/sessions/">Sessions</a></li>
+        <li><a href="/reference/">Reference</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/limits/">Limits and stability</a></li>
+        <li><a href="https://pkg.go.dev/github.com/taumatix/claude-agent-sdk-go">Go reference</a></li>
+        </ul>
+    </details>
+  </aside>
+  <article class="content">
+    <h1>Tools and permissions</h1>
+    <nav class="toc" aria-label="On this page"><a href="#what-runs-without-asking">What runs without asking</a><a href="#decide-each-call-in-go">Decide each call in Go</a><a href="#hooks">Hooks</a><a href="#go-functions-as-tools">Go functions as tools</a><a href="#external-mcp-servers">External MCP servers</a></nav>
+    <h2 id="what-runs-without-asking">What runs without asking</h2>
+<p>The CLI decides this, from its permission mode, its allow and deny rules and its settings files.
+Under <code>--print</code>, which is how the SDK runs it, a call that would need approval is <strong>denied</strong> if
+nothing can answer. You see it as a <code>PermissionDenied</code> message and in <code>Result.PermissionDenials</code>.</p>
+<p>Three ways to let a call through:</p>
+<pre><code class="language-go">opts := agent.DefaultOptions()
+opts.AllowedTools = []string{&quot;Read&quot;, &quot;Bash(go test:*)&quot;} // allow rules
+opts.PermissionMode = agent.PermissionModeAcceptEdits   // allow file edits
+opts.WorkingDirectory = &quot;/srv/repo&quot;                     // where it works
+</code></pre>
+<p><code>DisallowedTools</code> adds deny rules. <code>PermissionModeBypass</code> approves everything except explicit deny
+rules; use it only in a sandbox you can throw away.</p>
+<h2 id="decide-each-call-in-go">Decide each call in Go</h2>
+<p>Set <code>ToolPermissionFunc</code> <strong>and</strong> <code>PermissionPromptTool: &quot;stdio&quot;</code>:</p>
+<pre><code class="language-go">opts := agent.DefaultOptions()
+// Required: without it the CLI never asks, and the function never runs.
+opts.PermissionPromptTool = &quot;stdio&quot;
+opts.ToolPermissionFunc = func(ctx context.Context, req agent.ToolPermissionRequest) agent.PermissionResult {
+	var in struct {
+		Command string `json:&quot;command&quot;`
+	}
+	if req.ToolName == &quot;Bash&quot; &amp;&amp; json.Unmarshal(req.Input, &amp;in) == nil &amp;&amp;
+		strings.HasPrefix(in.Command, &quot;go test&quot;) {
+		return agent.PermissionResult{Allow: true}
+	}
+	return agent.PermissionResult{Message: &quot;only go test may run&quot;}
+}
+</code></pre>
+<p><code>&quot;stdio&quot;</code> tells the CLI to send permission questions to the SDK. Without it the function is never
+called and those calls are denied. The Python SDK sets this for you; this one does not.</p>
+<p>The function is asked only about calls that need approval. An <code>AllowedTools</code> entry for a whole tool,
+or <code>PermissionModeBypass</code>, approves calls before it runs, and the SDK logs a warning when your
+options do that.</p>
+<p>A <code>PermissionResult</code> can also:</p>
+<ul>
+<li>change the input the tool receives (<code>UpdatedInput</code>);</li>
+<li>accept the CLI's &quot;always allow&quot; suggestion (<code>UpdatedPermissions: req.Suggestions</code>);</li>
+<li>stop the whole turn when refusing (<code>Interrupt: true</code>).</li>
+</ul>
+<p>The older <code>ToolPermissionHandler</code> is deprecated.</p>
+<h2 id="hooks">Hooks</h2>
+<p>A hook runs in your process on a CLI event, whether or not the call needs permission. Use one to
+see or block <strong>every</strong> call:</p>
+<pre><code class="language-go">opts := agent.DefaultOptions()
+opts.HookHandlers = map[string][]agent.HookMatcher{
+	&quot;PreToolUse&quot;: {{
+		Matcher: &quot;Bash&quot;, // &quot;&quot; matches every tool
+		TypedHandler: func(ctx context.Context, in agent.HookInput) (agent.HookJSONOutput, error) {
+			pre, ok := in.(*agent.PreToolUseHookInput)
+			if !ok || !strings.Contains(string(pre.ToolInput), &quot;git push&quot;) {
+				return nil, nil // no opinion
+			}
+			return agent.SyncHookJSONOutput{
+				HookSpecificOutput: agent.PreToolUseHookSpecificOutput{
+					PermissionDecision:       &quot;deny&quot;,
+					PermissionDecisionReason: &quot;pushing is not allowed here&quot;,
+				},
+			}, nil
+		},
+	}},
+}
+</code></pre>
+<p>The map key is a Claude Code
+<a href="https://docs.anthropic.com/en/docs/claude-code/hooks">hook event name</a>.
+<code>PreToolUse</code>, <code>PostToolUse</code>, <code>PostToolUseFailure</code>, <code>UserPromptSubmit</code>, <code>Stop</code>, <code>SubagentStop</code>,
+<code>SubagentStart</code>, <code>PreCompact</code>, <code>Notification</code> and <code>PermissionRequest</code> have typed inputs; any other
+event arrives as <code>*agent.UnknownHookInput</code>.</p>
+<p><strong>An error returned by a hook is dropped, and the call goes ahead.</strong> To block, return a <code>deny</code>
+output, including when your own check fails.</p>
+<h2 id="go-functions-as-tools">Go functions as tools</h2>
+<p><code>agent.NewTypedMCPTool</code> derives the input schema from a struct and decodes the arguments:</p>
+<pre><code class="language-go">type addArgs struct {
+	A    float64 `json:&quot;a&quot; description:&quot;first addend&quot;`
+	B    float64 `json:&quot;b&quot;`
+	Mode string  `json:&quot;mode,omitempty&quot; enum:&quot;fast,exact&quot;`
+}
+add := agent.NewTypedMCPTool(&quot;add&quot;, &quot;Adds two numbers&quot;,
+	func(ctx context.Context, in addArgs) (agent.MCPToolResult, error) {
+		sum := fmt.Sprint(in.A + in.B)
+		return agent.MCPToolResult{Content: []agent.MCPContent{agent.TextContent(sum)}}, nil
+	})
+
+opts := agent.DefaultOptions()
+opts.MCPServers = []agent.MCPServerConfig{
+	agent.SDKMCPServerConfig(agent.NewSDKMCPServer(&quot;calc&quot;, &quot;1.0.0&quot;, add)),
+}
+opts.AllowedTools = []string{&quot;mcp__calc__add&quot;} // mcp__&lt;server&gt;__&lt;tool&gt;
+</code></pre>
+<ul>
+<li>The model sees the tool as <code>mcp__calc__add</code>. Allow that name, or approve it in
+<code>ToolPermissionFunc</code>, or the call is denied.</li>
+<li>A field is required unless it is a pointer or tagged <code>omitempty</code> or <code>omitzero</code>. The
+<code>description</code> and <code>enum</code> tags fill those schema keywords.</li>
+<li>A type that cannot be described (a func, a channel, a recursive struct) panics when you build
+the tool.</li>
+<li>A handler error or panic fails that one call; the session carries on.</li>
+</ul>
+<p>To write the schema yourself, fill in an <code>agent.MCPTool</code>. Only tools are served, not MCP resources
+or prompts.</p>
+<h2 id="external-mcp-servers">External MCP servers</h2>
+<pre><code class="language-go">opts := agent.DefaultOptions()
+opts.MCPServers = []agent.MCPServerConfig{
+	{Name: &quot;files&quot;, Type: &quot;stdio&quot;, Command: &quot;my-mcp-server&quot;, Args: []string{&quot;--root&quot;, &quot;/srv/data&quot;}},
+	{Name: &quot;docs&quot;, Type: &quot;http&quot;, URL: &quot;https://mcp.example.com/mcp&quot;},
+}
+</code></pre>
+<p><code>Type</code> is <code>stdio</code> (with <code>Command</code>, <code>Args</code>, <code>Env</code>), <code>http</code> or <code>sse</code> (with <code>URL</code>).
+<code>StrictMCPConfig</code> makes the CLI ignore every MCP server except these. On a connected <code>Client</code>,
+<code>MCPStatus</code>, <code>ReconnectMCPServer</code> and <code>ToggleMCPServer</code> inspect and control them.</p>
+
+    <nav class="pager" aria-label="Pages">
+      <span><a href="/getting-started/">&larr; Getting started</a></span>
+      <span><a href="/sessions/">Sessions &rarr;</a></span>
+    </nav>
+  </article>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>&copy; 2026 Taumatix. Apache-2.0. An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are Anthropic&#39;s products.</div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/taumatix/claude-agent-sdk-go">Source</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/UPSTREAM.md">Upstream pins</a>
+      <a href="https://github.com/taumatix/claude-agent-sdk-go/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://taumatix.dev/">taumatix.dev</a>
+    </nav>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/docs.js"></script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 A Go port of the official [Python SDK](https://github.com/anthropics/claude-agent-sdk) for [Claude Code](https://claude.ai/code). It starts the `claude` CLI as a subprocess, talks to it over newline-delimited JSON, and hands you the messages as a Go 1.23 range iterator.
 
+Documentation: https://claude-agent-sdk-go.taumatix.dev
+
 > **Upstream: ported from `claude-agent-sdk-python` at [`566e41f`](https://github.com/anthropics/claude-agent-sdk-python/commit/566e41f7a59377885693082d0e8436d8964a0491) (2026-03-30), which is 560 commits behind upstream as of 2026-11-13 — a six-month gap that is still widening.**
 > The feature surface is the Python SDK as it stood in March 2026, and a test cannot fail for a
 > feature that was never ported. Version 0.2.0 also shipped a bug the green suite could not
