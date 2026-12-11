@@ -35,12 +35,12 @@ type sessionManager struct {
 	errCh       chan error
 	pendingCtrl sync.Map // string → chan controlResult
 	// exited is why the CLI died, set before the pending channels are closed.
-	exited error
-	ctx         context.Context
-	cancel      context.CancelFunc
-	wg          sync.WaitGroup
-	hookIDs     map[string]HookHandler
-	sdkMCP      map[string]*SDKMCPServer
+	exited  error
+	ctx     context.Context
+	cancel  context.CancelFunc
+	wg      sync.WaitGroup
+	hookIDs map[string]HookHandler
+	sdkMCP  map[string]*SDKMCPServer
 	// state is the CLI's reported session state, which decides when a Query
 	// is over (see run).
 	state *sessionState
