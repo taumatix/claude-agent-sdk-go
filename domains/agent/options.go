@@ -157,7 +157,9 @@ type Options struct {
 	FromPR string
 
 	// PermissionPromptTool is the MCP tool that answers permission prompts
-	// (--permission-prompt-tool).
+	// (--permission-prompt-tool). Leave it empty with ToolPermissionFunc or
+	// ToolPermissionHandler: "stdio" is then sent, so that they are asked. Any
+	// other value is asked instead of them.
 	PermissionPromptTool string
 
 	// PermissionPrompts says who answers permission prompts under --print: "host"
@@ -397,8 +399,13 @@ func BuildCLIArgs(opts Options) []string {
 	if opts.FromPR != "" {
 		args = append(args, "--from-pr", opts.FromPR)
 	}
-	if opts.PermissionPromptTool != "" {
+	// "stdio" has the CLI ask this program. Without it the CLI never asks, and a
+	// permission callback is never called.
+	switch {
+	case opts.PermissionPromptTool != "":
 		args = append(args, "--permission-prompt-tool", opts.PermissionPromptTool)
+	case opts.ToolPermissionFunc != nil || opts.ToolPermissionHandler != nil:
+		args = append(args, "--permission-prompt-tool", "stdio")
 	}
 	if opts.PermissionPrompts != "" {
 		args = append(args, "--permission-prompts", opts.PermissionPrompts)

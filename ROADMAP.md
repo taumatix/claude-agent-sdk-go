@@ -7,15 +7,6 @@ Ordered by how much each entry limits real deployments. Each entry says what bre
 "Reproduced" means run: against the stub CLI, a test transport, or `claude` 2.1.332 pointed at a local stub of the API.
 "Read" means concluded from the code. The README and website describe each behaviour as it is today.
 
-### Permission callbacks never run unless `PermissionPromptTool` is `"stdio"`
-
-**Today:** set `ToolPermissionFunc` or `ToolPermissionHandler` alone and the function is never called; every call that
-needs approval is denied. **Trigger:** any use of either callback without the extra option. Reproduced with 2.1.332.
-Upstream's Python SDK sets the flag itself when a callback is given. `docs/examples.md` and `docs/api.md` do not
-mention it.
-
-**Shape:** send `--permission-prompt-tool stdio` when a callback is set and `PermissionPromptTool` is empty.
-
 ### A `FailClosed` hook that never returns, or a `Timeout` that expires
 
 **Today:** `HookMatcher.FailClosed` covers an error and a panic. Not established: what the CLI does with a tool call
