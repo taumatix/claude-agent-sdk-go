@@ -21,13 +21,6 @@ behind. **Trigger:** `break`, or a context ending, inside `Client.Query`. Reprod
 
 **Shape:** have the next `Query` discard up to the abandoned turn's end before it yields.
 
-### `SystemPrompt` is dropped when `AppendSystemPrompt` is set
-
-**Today:** only the appended text is sent, on top of Claude Code's prompt, with no warning. **Trigger:** both fields
-set. Reproduced with 2.1.332 by inspecting the request the CLI sent.
-
-**Shape:** send both flags, once a run shows the CLI accepts them together.
-
 ### Deprecated `Store` functions cannot find sessions the CLI wrote
 
 **Today:** `FilesystemStore.ListSessions("")` reads only the top of `~/.claude/projects`, so it returns nothing, and

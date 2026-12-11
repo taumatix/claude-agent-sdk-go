@@ -219,16 +219,16 @@ func DefaultOptions() Options {
 func BuildCLIArgs(opts Options) []string {
 	args := []string{"--output-format", "stream-json", "--verbose"}
 
-	// System prompt — always set (empty string clears it)
-	if opts.SystemPromptFile != "" {
+	// System prompt: with nothing set, an empty one clears Claude Code's. With only
+	// AppendSystemPrompt set, Claude Code's is kept and appended to.
+	switch {
+	case opts.SystemPromptFile != "":
 		args = append(args, "--system-prompt-file", opts.SystemPromptFile)
-		if opts.AppendSystemPrompt != "" {
-			args = append(args, "--append-system-prompt", opts.AppendSystemPrompt)
-		}
-	} else if opts.AppendSystemPrompt != "" {
-		args = append(args, "--append-system-prompt", opts.AppendSystemPrompt)
-	} else {
+	case opts.SystemPrompt != "" || opts.AppendSystemPrompt == "":
 		args = append(args, "--system-prompt", opts.SystemPrompt)
+	}
+	if opts.AppendSystemPrompt != "" {
+		args = append(args, "--append-system-prompt", opts.AppendSystemPrompt)
 	}
 
 	if len(opts.Tools) > 0 {

@@ -22,7 +22,7 @@ An empty field sends no flag, apart from the system prompt.
 | none | A one-line agent prompt, not Claude Code's. The SDK sends `--system-prompt ""`. |
 | `SystemPrompt` | Your prompt in its place. |
 | `AppendSystemPrompt` | Claude Code's prompt, then your text. |
-| both | Claude Code's prompt and `AppendSystemPrompt`. **`SystemPrompt` is dropped.** |
+| both | Your prompt, then your text. In 1.1.0 and earlier `SystemPrompt` is dropped. |
 | `SystemPromptFile` | The file's contents, plus `AppendSystemPrompt`. `SystemPrompt` is not sent. |
 
 ### Model and limits
