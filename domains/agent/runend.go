@@ -190,6 +190,18 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 		ceiling = timer.C
 	}
 
+	// ended reports why a stream that stopped early did. Cancelling the context
+	// also stops the read loop, which then reports no error, and select may see
+	// that before ctx.Done.
+	ended := func(err error) {
+		if err == nil {
+			err = ctx.Err()
+		}
+		if err != nil {
+			yield(messages.Message{}, err)
+		}
+	}
+
 	for {
 		select {
 		case msg, ok := <-sm.Messages():
@@ -197,10 +209,9 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 				// msgCh closed — drain errCh for any terminal error.
 				select {
 				case err := <-sm.Errors():
-					if err != nil {
-						yield(messages.Message{}, err)
-					}
+					ended(err)
 				default:
+					ended(nil)
 				}
 				return
 			}
@@ -254,9 +265,7 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 			return
 
 		case err := <-sm.Errors():
-			if err != nil {
-				yield(messages.Message{}, err)
-			}
+			ended(err)
 			return
 
 		case <-ctx.Done():

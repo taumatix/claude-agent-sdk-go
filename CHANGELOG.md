@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A cancelled query always says so.** Cancelling while the loop body was busy often ended the loop with no error.
 - **A CLI that dies is now an error.** A `claude` that exited with a failure mid-turn ended the stream with no error and
   no result, and one that died at start-up reported only `initialize request cancelled`. Both now yield a
   `*ProcessError` with the exit code and the end of stderr. A failed result followed by a non-zero exit still ends
