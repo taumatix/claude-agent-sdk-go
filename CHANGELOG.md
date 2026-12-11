@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A CLI that dies is now an error.** A `claude` that exited with a failure mid-turn ended the stream with no error and
+  no result, and one that died at start-up reported only `initialize request cancelled`. Both now yield a
+  `*ProcessError` with the exit code and the end of stderr. A failed result followed by a non-zero exit still ends
+  cleanly.
 - **A permission callback is now asked.** With only `ToolPermissionFunc` or `ToolPermissionHandler` set, it was never
   called and every call needing approval was denied. The SDK now sends `--permission-prompt-tool stdio` when a callback
   is set and `PermissionPromptTool` is empty. If you relied on those calls being denied, your callback now decides them.

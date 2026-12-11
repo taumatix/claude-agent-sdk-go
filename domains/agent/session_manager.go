@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"sync"
@@ -33,6 +34,8 @@ type sessionManager struct {
 	msgCh       chan messages.Message
 	errCh       chan error
 	pendingCtrl sync.Map // string → chan controlResult
+	// exited is why the CLI died, set before the pending channels are closed.
+	exited error
 	ctx         context.Context
 	cancel      context.CancelFunc
 	wg          sync.WaitGroup
@@ -112,7 +115,11 @@ func (sm *sessionManager) initialize() error {
 	select {
 	case res, ok := <-ch:
 		if !ok {
-			return &sdkerrors.InitializeError{Msg: "initialize request cancelled"}
+			cancelled := &sdkerrors.InitializeError{Msg: "initialize request cancelled"}
+			if sm.exited != nil {
+				return fmt.Errorf("%w: %w", cancelled, sm.exited)
+			}
+			return cancelled
 		}
 		if res.err != "" {
 			return &sdkerrors.InitializeError{Msg: "initialize error: " + res.err}
@@ -252,12 +259,22 @@ func (sm *sessionManager) readLoop() {
 		defer func() { mirror.flush(context.WithoutCancel(sm.ctx)) }()
 	}
 
+	failed := false // the last result delivered was a failed one
 	for {
 		data, err := sm.transport.Receive(sm.ctx)
 		if err != nil {
-			if err == io.EOF || sm.ctx.Err() != nil {
+			var exit *sdkerrors.ProcessError
+			switch {
+			case err == io.EOF || sm.ctx.Err() != nil:
 				sm.sendErr(nil)
-			} else {
+			case errors.As(err, &exit) && failed:
+				// The CLI exits non-zero after a failed result, which the caller
+				// already has: v1 ends that stream cleanly (see ResultError).
+				sm.sendErr(nil)
+			case errors.As(err, &exit):
+				sm.exited = exit // read by whoever finds its pending channel closed
+				sm.sendErr(exit)
+			default:
 				sm.sendErr(&sdkerrors.ProcessError{Msg: err.Error()})
 			}
 			// Unblock all pending control requests
@@ -303,6 +320,11 @@ func (sm *sessionManager) readLoop() {
 			}
 			if mirror != nil && msg.Result != nil {
 				mirror.flush(sm.ctx)
+			}
+			if msg.Result != nil {
+				failed = msg.Result.IsError
+			} else if msg.Assistant != nil {
+				failed = false // a new turn is under way
 			}
 			select {
 			case sm.msgCh <- *msg:

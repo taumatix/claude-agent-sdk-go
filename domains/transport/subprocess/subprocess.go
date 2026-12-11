@@ -3,6 +3,7 @@
 package subprocess
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -68,6 +69,62 @@ type Transport struct {
 	lines   chan []byte
 	readErr error
 	done    chan struct{}
+
+	stderr   *tail
+	waitOnce sync.Once
+	waited   chan struct{}
+	waitErr  error
+}
+
+// stderrKept is how much of the end of the CLI's stderr an error carries.
+const stderrKept = 8 << 10
+
+// tail keeps the last stderrKept bytes written to it.
+type tail struct {
+	mu sync.Mutex
+	b  []byte
+}
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.b = append(t.b, p...)
+	if len(t.b) > stderrKept {
+		t.b = append(t.b[:0], t.b[len(t.b)-stderrKept:]...)
+	}
+	return len(p), nil
+}
+
+func (t *tail) String() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return string(bytes.TrimSpace(t.b))
+}
+
+// wait reaps the process, once, and closes t.waited.
+func (t *Transport) wait() {
+	t.waitOnce.Do(func() {
+		t.waitErr = t.cmd.Wait()
+		close(t.waited)
+	})
+}
+
+// endOfStream is what Receive reports once stdout has ended: a *ProcessError if
+// the CLI exited with a failure of its own, else io.EOF.
+func (t *Transport) endOfStream() error {
+	go t.wait()
+	select {
+	case <-t.waited:
+	case <-t.done:
+		return io.EOF
+	case <-time.After(shutdownGracePeriod):
+		return io.EOF
+	}
+	var exit *exec.ExitError
+	if errors.As(t.waitErr, &exit) {
+		return &sdkerrors.ProcessError{Msg: "claude exited with an error", ExitCode: exit.ExitCode(), Stderr: t.stderr.String()}
+	}
+	return io.EOF
 }
 
 // New creates a new subprocess Transport. It locates the CLI binary, optionally checks
@@ -108,6 +165,11 @@ func New(ctx context.Context, cfg Config) (*Transport, error) {
 		return nil, &sdkerrors.CLIConnectionError{Msg: "failed to create stdout pipe: " + err.Error()}
 	}
 
+	stderr := &tail{}
+	cmd.Stderr = stderr
+	// A child of the CLI may keep stderr open after it; do not wait on that.
+	cmd.WaitDelay = time.Second
+
 	if err := cmd.Start(); err != nil {
 		stdinR.Close()
 		stdin.Close()
@@ -121,6 +183,8 @@ func New(ctx context.Context, cfg Config) (*Transport, error) {
 		reader: jsonlines.NewReader(stdout),
 		lines:  make(chan []byte),
 		done:   make(chan struct{}),
+		stderr: stderr,
+		waited: make(chan struct{}),
 	}
 	go t.pump()
 	return t, nil
@@ -229,6 +293,9 @@ func (t *Transport) pump() {
 	for {
 		line, err := t.reader.ReadLine()
 		if err != nil {
+			if errors.Is(err, io.EOF) {
+				err = t.endOfStream()
+			}
 			t.readErr = err
 			return
 		}
@@ -271,10 +338,8 @@ func (t *Transport) Close() error {
 		t.closeStdin()
 
 		// Wait for graceful exit
-		done := make(chan error, 1)
-		go func() {
-			done <- t.cmd.Wait()
-		}()
+		go t.wait()
+		done := t.waited
 
 		select {
 		case <-done:
