@@ -23,8 +23,9 @@ Set `ToolPermissionFunc` **and** `PermissionPromptTool: "stdio"`:
 ```go include=domains/agent/site_example_test.go#permissions
 ```
 
-`"stdio"` tells the CLI to send permission questions to the SDK. Without it the function is never
-called and those calls are denied. The Python SDK sets this for you; this one does not.
+`"stdio"` tells the CLI to send permission questions to the SDK. Up to v1.1.0, without it the
+function is never called and those calls are denied. On the main branch the SDK sets it for you when
+a callback is given; that is not yet released.
 
 The function is asked only about calls that need approval. An `AllowedTools` entry for a whole tool,
 or `PermissionModeBypass`, approves calls before it runs, and the SDK logs a warning when your

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A permission callback is now asked.** With only `ToolPermissionFunc` or `ToolPermissionHandler` set, it was never
+  called and every call needing approval was denied. The SDK now sends `--permission-prompt-tool stdio` when a callback
+  is set and `PermissionPromptTool` is empty. If you relied on those calls being denied, your callback now decides them.
+
 ## [1.1.0] - 2026-12-11
 
 ### Security
