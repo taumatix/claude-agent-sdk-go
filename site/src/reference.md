@@ -116,7 +116,7 @@ Match with `errors.As`:
 | Type | Returned when |
 |---|---|
 | `CLINotFoundError` | No CLI at `CLIPath` or in the search locations |
-| `CLIVersionError` | CLI older than 2.0.0. If `claude -v` fails or takes over 2 seconds, the CLI is started anyway. |
+| `CLIVersionError` | CLI older than 2.0.0. If `claude -v` fails or takes over 2 seconds, the CLI is started anyway. After 1.1.0 the limit is 10 seconds. |
 | `CLIConnectionError` | The process could not be started |
 | `InitializeError` | The handshake failed or timed out; also a control request cut off by the CLI |
 | `ProcessError` | Reading from the CLI failed, or it reported a fatal error. `ExitCode` and `Stderr` are not filled in. |

@@ -25,7 +25,7 @@ const (
 	MinimumCLIVersion = "2.0.0"
 
 	shutdownGracePeriod = 5 * time.Second
-	versionCheckTimeout = 2 * time.Second
+	versionCheckTimeout = 10 * time.Second
 
 	sdkVersion = "0.3.0"
 )
