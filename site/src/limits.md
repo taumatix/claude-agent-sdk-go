@@ -4,7 +4,7 @@
 |---|---|
 | `ToolPermissionFunc` is never called unless `PermissionPromptTool` is `"stdio"`. Fixed on the main branch, not yet released. | Set both. |
 | A CLI that exits after the handshake ends the loop with no error. Fixed on the main branch, not yet released. | Require a `Result`. |
-| Cancelling the context can end the loop with no error. | Check `ctx.Err()` after the loop. |
+| Cancelling the context can end the loop with no error. Fixed on the main branch, not yet released. | Check `ctx.Err()` after the loop. |
 | The CLI's exit code and stderr are not reported. Fixed on the main branch, not yet released. | Run `claude` by hand to see the message. |
 | With `AppendSystemPrompt` set, `SystemPrompt` is dropped. | Put both texts in one field. |
 | A hook that returns an error lets the call proceed, unless it sets `FailClosed`. | [Set `FailClosed`](/tools/#hooks) on hooks that guard. |

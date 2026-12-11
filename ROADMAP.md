@@ -14,14 +14,6 @@ when a hook outlives its timeout, and whether `HookMatcher.Timeout` is sent or e
 
 **Shape:** a stub-API test with a handler that blocks past the timeout; refuse if the call runs.
 
-### Cancelling the context can end the loop with no error
-
-**Today:** the same silent end. **Trigger:** the context is cancelled while the loop body is busy; `run` then finds
-both `ctx.Done()` and the closed message channel ready and picks either. Reproduced: silent in 72 of 100 runs with a
-test transport.
-
-**Shape:** when the message channel closes, yield `ctx.Err()` if it is set.
-
 ### On a `Client`, a turn left unread is delivered to the next `Query`
 
 **Today:** the next `Query` returns the rest of the old turn and stops at its `Result`; every later one stays a turn
