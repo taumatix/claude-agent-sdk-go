@@ -61,3 +61,15 @@ func TestQuery_RefusesACLIBelowTheFloorByDefault(t *testing.T) {
 	var verr *sdkerrors.CLIVersionError
 	require.ErrorAs(t, got, &verr)
 }
+
+// A busy machine can take seconds to start the CLI; the floor still holds.
+func TestClientConnect_RefusesAnOldCLIThatIsSlowToSayItsVersion(t *testing.T) {
+	opts := agent.DefaultOptions()
+	opts.CLIPath = oldCLI(t)
+	require.NoError(t, os.WriteFile(opts.CLIPath, []byte("#!/bin/sh\ncase \"$1\" in -v) sleep 3; echo '1.0.5 (Claude Code)'; exit 0;; esac\nread -r _\n"), 0o755))
+
+	err := agent.NewClient(opts).Connect(context.Background())
+
+	var verr *sdkerrors.CLIVersionError
+	require.ErrorAs(t, err, &verr)
+}

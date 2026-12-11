@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`SystemPrompt` and `AppendSystemPrompt` now work together.** `SystemPrompt` used to be dropped. If you set both, the model now gets your prompt where it got Claude Code's.
+- **The CLI version check waits 10 seconds instead of 2**, so a busy machine no longer lets an old CLI through.
 - **A cancelled query always says so.** Cancelling while the loop body was busy often ended the loop with no error.
 - **A CLI that dies is now an error.** A `claude` that exited with a failure mid-turn ended the stream with no error and
   no result, and one that died at start-up reported only `initialize request cancelled`. Both now yield a

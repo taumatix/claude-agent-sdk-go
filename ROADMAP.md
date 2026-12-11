@@ -29,14 +29,6 @@ CLI saved. Reproduced for listing and `GetSession`; rename and tag read.
 
 **Shape:** scan the project directories when the path is empty.
 
-### The version floor is skipped when `claude -v` is slow
-
-**Today:** the check allows 2 seconds and starts the CLI if it runs out, so an old CLI gets through on a busy
-machine. It also makes `TestQuery_RefusesACLIBelowTheFloorByDefault` flaky. **Trigger:** high load; seen once at load
-average 23. The cause of that failure is read, not reproduced on demand.
-
-**Shape:** a longer limit.
-
 ## Road to v1.0.0 (my human, 2026-11-26: "feature complete, forward compatible, avoid v2, then release")
 
 v1.0.0 ships when every entry below is done and the rest of this file is either done or explicitly
