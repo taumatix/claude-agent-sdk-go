@@ -105,7 +105,8 @@ func siteHookOptions() agent.Options {
 	opts := agent.DefaultOptions()
 	opts.HookHandlers = map[string][]agent.HookMatcher{
 		"PreToolUse": {{
-			Matcher: "Bash", // "" matches every tool
+			Matcher:    "Bash", // "" matches every tool
+			FailClosed: true,   // deny if this handler errors or panics
 			TypedHandler: func(ctx context.Context, in agent.HookInput) (agent.HookJSONOutput, error) {
 				pre, ok := in.(*agent.PreToolUseHookInput)
 				if !ok || !strings.Contains(string(pre.ToolInput), "git push") {

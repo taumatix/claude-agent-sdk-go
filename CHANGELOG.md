@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Security
+- **A hook can now refuse when it fails: `HookMatcher.FailClosed`.** An error returned by a hook is discarded and the
+  tool call goes ahead, so a guard whose policy check failed blocked nothing. With `FailClosed`, an error or a panic
+  denies the call (`PreToolUse`, `PermissionRequest`) or blocks the prompt (`UserPromptSubmit`). It is off by default:
+  set it on every hook that guards. Answering the CLI with an error does not block the call (checked with 2.1.332), so
+  the refusal is an ordinary `deny` answer.
+
+### Added
+- Tests that run a real `claude` against a local stand-in for the Messages API (`CLAUDE_SDK_STUB_API_CLI`), with no
+  credential, also in CI.
+
 ## [1.0.0] - 2026-11-27
 
 First stable release. From here the public API follows Go's compatibility promise; see [API.md](API.md).
