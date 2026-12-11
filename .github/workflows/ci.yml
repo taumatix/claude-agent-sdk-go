@@ -119,6 +119,30 @@ jobs:
           fi
           echo "No incompatible public API changes."
 
+  cli:
+    # A real claude against a local stand-in for the Messages API: no credential
+    # and no cost, and it catches the CLI ignoring what the SDK answers.
+    name: Real CLI, stubbed API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Claude Code
+        run: npm install --prefix "$RUNNER_TEMP/cc" @anthropic-ai/claude-code@2.1.332
+
+      - name: Test
+        run: |
+          export CLAUDE_SDK_STUB_API_CLI="$RUNNER_TEMP/cc/node_modules/.bin/claude"
+          go test -count=1 -run TestStubAPI -v ./domains/agent/
+
   website:
     name: Website is up to date
     runs-on: ubuntu-latest

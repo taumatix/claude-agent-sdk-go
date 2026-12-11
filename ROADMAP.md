@@ -16,14 +16,12 @@ mention it.
 
 **Shape:** send `--permission-prompt-tool stdio` when a callback is set and `PermissionPromptTool` is empty.
 
-### A hook that returns an error lets the tool call proceed
+### A `FailClosed` hook that never returns, or a `Timeout` that expires
 
-**Today:** the error is discarded and the SDK answers `{}`, so a guard that fails (a policy service down, input that
-will not decode) does not block. **Trigger:** any non-nil error from a `HookHandler` or `TypedHandler`. Read
-(`handleControlRequest`, `output, _ := handler(...)`).
+**Today:** `HookMatcher.FailClosed` covers an error and a panic. Not established: what the CLI does with a tool call
+when a hook outlives its timeout, and whether `HookMatcher.Timeout` is sent or enforced at all.
 
-**Shape:** answer the CLI with a control error response, and check against a live CLI that a `PreToolUse` call is then
-blocked; if it is not, answer with a `deny` decision.
+**Shape:** a stub-API test with a handler that blocks past the timeout; refuse if the call runs.
 
 ### A CLI that dies mid-turn ends the loop with no error
 

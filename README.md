@@ -324,7 +324,7 @@ opts.HookHandlers = map[string][]agent.HookMatcher{
 
 The map key is any [Claude Code hook event name](https://docs.anthropic.com/en/docs/claude-code/hooks). The `continue_` key in the response map is renamed to `continue` before it is sent to the CLI, because `continue` is a Go keyword.
 
-An error returned by a handler is dropped and the tool call proceeds. To block it, return a deny decision.
+**A hook that guards should set `FailClosed: true`.** By default an error returned by a handler is dropped and the call proceeds. With `FailClosed`, an error or a panic denies the call on `PreToolUse` and `PermissionRequest`, and blocks the prompt on `UserPromptSubmit`. A handler that never returns is not covered.
 
 ### MCP servers
 

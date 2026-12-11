@@ -107,7 +107,8 @@ see or block <strong>every</strong> call:</p>
 <pre><code class="language-go">opts := agent.DefaultOptions()
 opts.HookHandlers = map[string][]agent.HookMatcher{
 	&quot;PreToolUse&quot;: {{
-		Matcher: &quot;Bash&quot;, // &quot;&quot; matches every tool
+		Matcher:    &quot;Bash&quot;, // &quot;&quot; matches every tool
+		FailClosed: true,   // deny if this handler errors or panics
 		TypedHandler: func(ctx context.Context, in agent.HookInput) (agent.HookJSONOutput, error) {
 			pre, ok := in.(*agent.PreToolUseHookInput)
 			if !ok || !strings.Contains(string(pre.ToolInput), &quot;git push&quot;) {
@@ -128,8 +129,10 @@ opts.HookHandlers = map[string][]agent.HookMatcher{
 <code>PreToolUse</code>, <code>PostToolUse</code>, <code>PostToolUseFailure</code>, <code>UserPromptSubmit</code>, <code>Stop</code>, <code>SubagentStop</code>,
 <code>SubagentStart</code>, <code>PreCompact</code>, <code>Notification</code> and <code>PermissionRequest</code> have typed inputs; any other
 event arrives as <code>*agent.UnknownHookInput</code>.</p>
-<p><strong>An error returned by a hook is dropped, and the call goes ahead.</strong> To block, return a <code>deny</code>
-output, including when your own check fails.</p>
+<p><strong>Set <code>FailClosed: true</code> on a hook that guards,</strong> as above. By default an error returned by a hook
+is dropped and the call goes ahead. With <code>FailClosed</code>, an error or a panic denies the call on
+<code>PreToolUse</code> and <code>PermissionRequest</code>, and blocks the prompt on <code>UserPromptSubmit</code>. A handler that
+never returns is not covered.</p>
 <h2 id="go-functions-as-tools">Go functions as tools</h2>
 <p><code>agent.NewTypedMCPTool</code> derives the input schema from a struct and decodes the arguments:</p>
 <pre><code class="language-go">type addArgs struct {

@@ -7,7 +7,7 @@
 | Cancelling the context can end the loop with no error. | Check `ctx.Err()` after the loop. |
 | The CLI's exit code and stderr are not reported. | Run `claude` by hand to see the message. |
 | With `AppendSystemPrompt` set, `SystemPrompt` is dropped. | Put both texts in one field. |
-| A hook that returns an error lets the call proceed. | Return a `deny` output. |
+| A hook that returns an error lets the call proceed, unless it sets `FailClosed`. | [Set `FailClosed`](/tools/#hooks) on hooks that guard. |
 | On a `Client`, a turn you stop reading leaks into the next `Query`. | Reconnect. |
 | `sessions.GetSession`, `RenameSession` and `TagSession` (deprecated) do not find CLI-written sessions. | [Import into a store](/sessions/#read-past-sessions). |
 

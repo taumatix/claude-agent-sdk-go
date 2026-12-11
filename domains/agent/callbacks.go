@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/taumatix/claude-agent-sdk-go/domains/protocol"
@@ -80,6 +81,14 @@ type HookMatcher struct {
 
 	// Timeout is the maximum time allowed for the hook to respond. Zero means use default.
 	Timeout time.Duration
+
+	// FailClosed refuses when the handler returns an error or panics: a
+	// PreToolUse or PermissionRequest hook denies the call, and a
+	// UserPromptSubmit hook blocks the prompt. Set it on every hook that guards.
+	// Without it the error is discarded and the call goes ahead, since the CLI
+	// treats an empty or failed answer as no objection. It has no effect on
+	// other events, and does not cover a handler that never returns.
+	FailClosed bool
 }
 
 // HookHandler is called when the CLI fires a registered hook event.
@@ -97,6 +106,11 @@ type TypedHookHandler func(ctx context.Context, input HookInput) (HookJSONOutput
 // handler returns the raw handler to register: Handler if set, else TypedHandler
 // wrapped, else nil.
 func (m HookMatcher) handler() HookHandler {
+	if m.FailClosed {
+		open := m
+		open.FailClosed = false
+		return failClosed(open.handler())
+	}
 	if m.Handler != nil {
 		return m.Handler
 	}
@@ -115,6 +129,51 @@ func (m HookMatcher) handler() HookHandler {
 		}
 		return out.Map(), nil
 	}
+}
+
+// failClosed turns a handler's error or panic into a refusal, for the events
+// that can refuse.
+func failClosed(inner HookHandler) HookHandler {
+	if inner == nil {
+		return nil
+	}
+	return func(ctx context.Context, id string, in json.RawMessage) (out map[string]interface{}, err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				out, err = hookRefusal(in, fmt.Sprintf("hook panicked: %v", r)), nil
+			}
+		}()
+		out, err = inner(ctx, id, in)
+		if err != nil {
+			if refusal := hookRefusal(in, "hook failed: "+err.Error()); refusal != nil {
+				return refusal, nil
+			}
+		}
+		return out, err
+	}
+}
+
+// hookRefusal is the answer that refuses in the hook that sent input, or nil for
+// an event with nothing to refuse. The CLI ignores a control error response, so
+// the refusal has to be an ordinary answer.
+func hookRefusal(input json.RawMessage, reason string) map[string]interface{} {
+	var in struct {
+		Event string `json:"hook_event_name"`
+	}
+	_ = json.Unmarshal(input, &in)
+	specific := func(fields map[string]interface{}) map[string]interface{} {
+		fields["hookEventName"] = in.Event
+		return map[string]interface{}{"hookSpecificOutput": fields}
+	}
+	switch in.Event {
+	case "PreToolUse":
+		return specific(map[string]interface{}{"permissionDecision": "deny", "permissionDecisionReason": reason})
+	case "PermissionRequest":
+		return specific(map[string]interface{}{"decision": map[string]interface{}{"behavior": "deny", "message": reason}})
+	case "UserPromptSubmit":
+		return map[string]interface{}{"decision": "block", "reason": reason}
+	}
+	return nil
 }
 
 // Connection states of an MCP server in an mcp_status response.

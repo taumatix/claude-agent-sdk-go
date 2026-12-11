@@ -52,8 +52,10 @@ The map key is a Claude Code
 `SubagentStart`, `PreCompact`, `Notification` and `PermissionRequest` have typed inputs; any other
 event arrives as `*agent.UnknownHookInput`.
 
-**An error returned by a hook is dropped, and the call goes ahead.** To block, return a `deny`
-output, including when your own check fails.
+**Set `FailClosed: true` on a hook that guards,** as above. By default an error returned by a hook
+is dropped and the call goes ahead. With `FailClosed`, an error or a panic denies the call on
+`PreToolUse` and `PermissionRequest`, and blocks the prompt on `UserPromptSubmit`. A handler that
+never returns is not covered.
 
 ## Go functions as tools
 

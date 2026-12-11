@@ -91,8 +91,8 @@
 <td>Put both texts in one field.</td>
 </tr>
 <tr>
-<td>A hook that returns an error lets the call proceed.</td>
-<td>Return a <code>deny</code> output.</td>
+<td>A hook that returns an error lets the call proceed, unless it sets <code>FailClosed</code>.</td>
+<td><a href="/tools/#hooks">Set <code>FailClosed</code></a> on hooks that guard.</td>
 </tr>
 <tr>
 <td>On a <code>Client</code>, a turn you stop reading leaks into the next <code>Query</code>.</td>
