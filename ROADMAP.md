@@ -14,15 +14,6 @@ when a hook outlives its timeout, and whether `HookMatcher.Timeout` is sent or e
 
 **Shape:** a stub-API test with a handler that blocks past the timeout; refuse if the call runs.
 
-### A CLI that dies mid-turn ends the loop with no error
-
-**Today:** the iterator ends with no error and no `Result`, so code that only checks `err` treats the run as done.
-`ProcessError.ExitCode` and `Stderr` are never filled, and stderr is discarded, so a CLI that exits at start-up (an
-unknown flag) reports only `initialize request cancelled`. **Trigger:** the process exits after the handshake.
-Reproduced with a script that exits 3, and with 2.1.332 and an unknown flag.
-
-**Shape:** on end of stdout, wait for the process and yield a `ProcessError` with exit code and the tail of stderr.
-
 ### Cancelling the context can end the loop with no error
 
 **Today:** the same silent end. **Trigger:** the context is cancelled while the loop body is busy; `run` then finds
