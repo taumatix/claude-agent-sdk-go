@@ -267,10 +267,14 @@ a clean run.
 the CLI has half a JSON line and the next message would be glued to it. Only lines over the pipe buffer
 (64 KiB on Linux, 16-64 KiB on macOS) can end up there, which in practice means a large attachment.
 
-**Shape:** the stream could be repaired rather than closed: after a partial write, finish the line
-with a `\n` the CLI will reject as malformed, and see what the CLI does with it. Needs the live CLI to
-show whether it survives a bad line; until then closing is the safe answer. Also unchecked: Windows,
-where pipes have no write deadline and every cancel mid-write still closes stdin.
+**Settled 2026-12-13:** the repair idea (finish the line with a `\n` and carry on) does not work. A malformed
+line on the CLI's stdin makes it report `Error parsing streaming input line ... SyntaxError` and end its run, and
+the message after it is never answered (`TestStubAPI_AMalformedInputLineEndsTheCLIsRun`, `claude` 2.1.332 and
+2.1.346). Closing is the right answer, and it is pinned by that test: if a CLI ever survives the line, the test
+fails and this entry reopens.
+
+**Still open:** Windows, where pipes have no write deadline and every cancel mid-write still closes stdin. Nobody has
+run that path on Windows.
 
 ## What the surface inventory found missing
 
