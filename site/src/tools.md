@@ -56,7 +56,9 @@ event arrives as `*agent.UnknownHookInput`.
 **Set `FailClosed: true` on a hook that guards,** as above. By default an error returned by a hook
 is dropped and the call goes ahead. With `FailClosed`, an error or a panic denies the call on
 `PreToolUse` and `PermissionRequest`, and blocks the prompt on `UserPromptSubmit`. A handler that
-never returns is not covered.
+never returns is bounded by `Timeout`: past it the CLI stops waiting and does not run the call, and a
+guard with no `Timeout` gets `DefaultFailClosedTimeout` (60 seconds). A hook with no `FailClosed` and no
+`Timeout` holds the call for as long as its handler takes.
 
 ## Go functions as tools
 

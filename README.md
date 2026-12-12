@@ -324,7 +324,7 @@ opts.HookHandlers = map[string][]agent.HookMatcher{
 
 The map key is any [Claude Code hook event name](https://docs.anthropic.com/en/docs/claude-code/hooks). The `continue_` key in the response map is renamed to `continue` before it is sent to the CLI, because `continue` is a Go keyword.
 
-**A hook that guards should set `FailClosed: true`.** By default an error returned by a handler is dropped and the call proceeds. With `FailClosed`, an error or a panic denies the call on `PreToolUse` and `PermissionRequest`, and blocks the prompt on `UserPromptSubmit`. A handler that never returns is not covered.
+**A hook that guards should set `FailClosed: true`.** By default an error returned by a handler is dropped and the call proceeds. With `FailClosed`, an error or a panic denies the call on `PreToolUse` and `PermissionRequest`, and blocks the prompt on `UserPromptSubmit`. A handler that never returns is bounded by `Timeout`: past it the CLI stops waiting and does not run the call, and a guard with no `Timeout` gets `DefaultFailClosedTimeout` (60 seconds). A hook with no `FailClosed` and no `Timeout` holds the call for as long as its handler takes.
 
 ### MCP servers
 
