@@ -79,6 +79,11 @@ func (c *Client) Disconnect() error {
 // that no longer lists it. A later Query therefore waits for an agent still
 // running from an earlier one. Disconnect and Connect again to start a new
 // session without any.
+//
+// A Query can be left before its turn's Result, by a break or by ctx ending.
+// The turn goes on in the CLI, and the next Query first reads and drops what is
+// left of it up to its Result, so it waits for that turn to finish.
+// [Client.Interrupt] ends it sooner.
 func (c *Client) Query(ctx context.Context, prompt string) iter.Seq2[messages.Message, error] {
 	return func(yield func(messages.Message, error) bool) {
 		c.mu.Lock()
@@ -88,11 +93,33 @@ func (c *Client) Query(ctx context.Context, prompt string) iter.Seq2[messages.Me
 			yield(messages.Message{}, fmt.Errorf("not connected: call Connect() first"))
 			return
 		}
+		if sm.unfinished.Load() {
+			// An earlier Query was left before its turn's Result. What is left
+			// of that turn is read and dropped first, or it would come back as
+			// this one's. Background agents are not waited for: a prompt is what
+			// wakes the CLI for them.
+			if !sm.resultSeen {
+				var failed error
+				sm.runTurn(ctx, func(_ messages.Message, err error) bool {
+					failed = err
+					return err == nil
+				}, true)
+				if failed != nil {
+					yield(messages.Message{}, failed)
+					return
+				}
+			}
+			sm.resultSeen = false
+			sm.unfinished.Store(false)
+		}
 		if err := sm.sendUserMessage(prompt); err != nil {
 			yield(messages.Message{}, err)
 			return
 		}
-		sm.run(ctx, yield)
+		sm.unfinished.Store(true)
+		if sm.run(ctx, yield) {
+			sm.unfinished.Store(false)
+		}
 	}
 }
 

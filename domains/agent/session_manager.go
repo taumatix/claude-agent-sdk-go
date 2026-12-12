@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	sdkerrors "github.com/taumatix/claude-agent-sdk-go/domains/errors"
@@ -44,6 +45,14 @@ type sessionManager struct {
 	// state is the CLI's reported session state, which decides when a Query
 	// is over (see run).
 	state *sessionState
+	// unfinished is set from when Client.Query sends a prompt until run reaches
+	// the end of its turn. A Query that is left early, by a break or a context
+	// that ends, leaves it set, and the next one finishes that turn first.
+	unfinished atomic.Bool
+	// resultSeen is that the turn run last read has had its Result. A Query left
+	// after it has nothing of its turn to finish. Only run sets it, and one runs
+	// at a time.
+	resultSeen bool
 }
 
 func newSessionManager(ctx context.Context, t transport.Transport, opts Options) *sessionManager {

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A `Client` query you leave early no longer leaks into the next.** After a `break`, or a context that ended, the next `Query` returned the rest of the old turn and stopped at its result, and every later one stayed a turn behind. It now reads and drops what is left of the old turn first, so it waits for that turn to finish; `Interrupt` ends it sooner.
 - **`SystemPrompt` and `AppendSystemPrompt` now work together.** `SystemPrompt` used to be dropped. If you set both, the model now gets your prompt where it got Claude Code's.
 - **The CLI version check waits 10 seconds instead of 2**, so a busy machine no longer lets an old CLI through.
 - **A cancelled query always says so.** Cancelling while the loop body was busy often ended the loop with no error.

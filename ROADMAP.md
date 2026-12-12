@@ -14,13 +14,6 @@ when a hook outlives its timeout, and whether `HookMatcher.Timeout` is sent or e
 
 **Shape:** a stub-API test with a handler that blocks past the timeout; refuse if the call runs.
 
-### On a `Client`, a turn left unread is delivered to the next `Query`
-
-**Today:** the next `Query` returns the rest of the old turn and stops at its `Result`; every later one stays a turn
-behind. **Trigger:** `break`, or a context ending, inside `Client.Query`. Reproduced against the stub CLI.
-
-**Shape:** have the next `Query` discard up to the abandoned turn's end before it yields.
-
 ### Deprecated `Store` functions cannot find sessions the CLI wrote
 
 **Today:** `FilesystemStore.ListSessions("")` reads only the top of `~/.claude/projects`, so it returns nothing, and

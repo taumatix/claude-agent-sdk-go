@@ -8,7 +8,7 @@
 | The CLI's exit code and stderr are not reported. Fixed on the main branch, not yet released. | Run `claude` by hand to see the message. |
 | With `AppendSystemPrompt` set, `SystemPrompt` is dropped. Fixed on the main branch, not yet released. | Put both texts in one field. |
 | A hook that returns an error lets the call proceed, unless it sets `FailClosed`. | [Set `FailClosed`](/tools/#hooks) on hooks that guard. |
-| On a `Client`, a turn you stop reading leaks into the next `Query`. | Reconnect. |
+| On a `Client`, a turn you stop reading leaks into the next `Query`. Fixed on the main branch, not yet released. | Reconnect. |
 | `sessions.GetSession`, `RenameSession` and `TagSession` (deprecated) do not find CLI-written sessions. | [Import into a store](/sessions/#read-past-sessions). |
 
 ## Checked and not checked
