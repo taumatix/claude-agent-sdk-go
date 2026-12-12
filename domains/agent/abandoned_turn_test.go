@@ -92,3 +92,44 @@ func TestAQueryLeftAfterItsResultDoesNotWaitForAnotherTurn(t *testing.T) {
 
 	assert.Equal(t, []string{"two-a"}, texts(t, c, "second", 0))
 }
+
+// Disconnect while the loop is reading ends the loop without an error and without hanging, whether
+// the loop body calls it or another goroutine does (claude-agent-sdk-python #1635 fixed both).
+func TestDisconnectDuringAQueryEndsTheLoopWithoutAnError(t *testing.T) {
+	read := func(t *testing.T, disconnect func(c *agent.Client, stop chan struct{})) {
+		ft := autoInitTransport([][]byte{makeAssistantMsg("one"), makeAssistantMsg("two"), makeResultMsg()})
+		c := agent.NewClient(agent.Options{Transport: ft})
+		require.NoError(t, c.Connect(context.Background()))
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		stop := make(chan struct{})
+		done := make(chan struct{})
+		var seen int
+		go func() {
+			defer close(done)
+			for _, err := range c.Query(ctx, "hi") {
+				require.NoError(t, err)
+				seen++
+				if seen == 1 {
+					disconnect(c, stop)
+				}
+			}
+		}()
+		select {
+		case <-done:
+		case <-time.After(8 * time.Second):
+			t.Fatal("the loop did not end after Disconnect")
+		}
+		assert.GreaterOrEqual(t, seen, 1)
+	}
+
+	t.Run("from the loop body", func(t *testing.T) {
+		read(t, func(c *agent.Client, _ chan struct{}) { _ = c.Disconnect() })
+	})
+	t.Run("from another goroutine while the body is busy", func(t *testing.T) {
+		read(t, func(c *agent.Client, stop chan struct{}) {
+			go func() { _ = c.Disconnect(); close(stop) }()
+			<-stop
+		})
+	})
+}
