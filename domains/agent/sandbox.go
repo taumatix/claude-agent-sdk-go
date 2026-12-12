@@ -21,6 +21,22 @@ type SandboxSettings struct {
 	Network                   *SandboxNetworkConfig    `json:"network,omitempty"`
 	IgnoreViolations          *SandboxIgnoreViolations `json:"ignoreViolations,omitempty"`
 	EnableWeakerNestedSandbox *bool                    `json:"enableWeakerNestedSandbox,omitempty"`
+
+	// FailIfUnavailable makes the CLI exit with an error at startup when Enabled is true but the sandbox
+	// cannot start. Otherwise commands run unsandboxed with a warning.
+	FailIfUnavailable *bool `json:"failIfUnavailable,omitempty"`
+	// Filesystem is what sandboxed commands may read and write.
+	Filesystem *SandboxFilesystemConfig `json:"filesystem,omitempty"`
+	// Credentials are files and environment variables hidden from sandboxed commands.
+	Credentials *SandboxCredentialsConfig `json:"credentials,omitempty"`
+	// EnableWeakerNetworkIsolation (macOS only) allows access to the trustd service, which some tools
+	// need to check TLS certificates through a custom proxy. It reduces security.
+	EnableWeakerNetworkIsolation *bool `json:"enableWeakerNetworkIsolation,omitempty"`
+	// AllowAppleEvents (macOS only) lets sandboxed commands send Apple Events, and so launch other
+	// applications outside the sandbox.
+	AllowAppleEvents *bool `json:"allowAppleEvents,omitempty"`
+	// Ripgrep is a custom ripgrep command.
+	Ripgrep *SandboxRipgrepConfig `json:"ripgrep,omitempty"`
 }
 
 // SandboxNetworkConfig is SandboxSettings.Network.
@@ -34,12 +50,140 @@ type SandboxNetworkConfig struct {
 	AllowMachLookup         []string `json:"allowMachLookup,omitempty"`
 	HTTPProxyPort           *int     `json:"httpProxyPort,omitempty"`
 	SocksProxyPort          *int     `json:"socksProxyPort,omitempty"`
+
+	// StrictAllowlist denies a host that is not in AllowedDomains instead of prompting. It applies to
+	// sandboxed commands only.
+	StrictAllowlist *bool `json:"strictAllowlist,omitempty"`
+	// TLSTerminate (experimental) lets the sandbox's proxy see HTTPS request bodies, using the given CA.
+	TLSTerminate *SandboxTLSTerminateConfig `json:"tlsTerminate,omitempty"`
+}
+
+// SandboxTLSTerminateConfig is SandboxNetworkConfig.TLSTerminate. Leave both paths empty to have the
+// sandbox generate a certificate for the session.
+type SandboxTLSTerminateConfig struct {
+	CACertPath string `json:"caCertPath,omitempty"`
+	CAKeyPath  string `json:"caKeyPath,omitempty"`
+}
+
+// SandboxFilesystemConfig is SandboxSettings.Filesystem: access for sandboxed commands.
+type SandboxFilesystemConfig struct {
+	// AllowWrite are extra paths they may write, combined with the paths of Edit allow rules.
+	AllowWrite []string `json:"allowWrite,omitempty"`
+	// DenyWrite are paths they may not write, combined with the paths of Edit deny rules.
+	DenyWrite []string `json:"denyWrite,omitempty"`
+	// DenyRead are paths they may not read, combined with the paths of Read deny rules.
+	DenyRead []string `json:"denyRead,omitempty"`
+	// AllowRead are paths inside DenyRead that may be read again.
+	AllowRead []string `json:"allowRead,omitempty"`
+	// AllowManagedReadPathsOnly, in managed settings, uses only the managed AllowRead paths.
+	AllowManagedReadPathsOnly *bool `json:"allowManagedReadPathsOnly,omitempty"`
+	// Disabled (macOS and Linux) turns filesystem isolation off and keeps network isolation, which also
+	// drops DenyRead, the credential files' deny entries and the mask entries Claude Code denies because
+	// it cannot mask them.
+	Disabled *bool `json:"disabled,omitempty"`
+}
+
+// SandboxCredentialsConfig is SandboxSettings.Credentials: what to hide from sandboxed commands.
+type SandboxCredentialsConfig struct {
+	// Files are credential files or directories to protect.
+	Files []SandboxCredentialFileEntry `json:"files,omitempty"`
+	// EnvVars are environment variables to protect.
+	EnvVars []SandboxCredentialEnvVarEntry `json:"envVars,omitempty"`
+	// AllowPlaintextInject allows the real value to be sent over plain HTTP.
+	AllowPlaintextInject *bool `json:"allowPlaintextInject,omitempty"`
+	// AWSPairs are masked variables that together hold one AWS credential, for variable names other
+	// than the standard AWS ones.
+	AWSPairs []SandboxAWSPair `json:"awsPairs,omitempty"`
+	// SigV4 says how to handle AWS requests the proxy cannot re-sign.
+	SigV4 *SandboxSigV4Config `json:"sigv4,omitempty"`
+}
+
+// SandboxCredentialFileEntry is one file or directory to protect. Mode "deny" blocks reads; "mask"
+// shows sandboxed commands a placeholder that the proxy swaps for the real value on the way out (on
+// macOS and Windows it works like "deny"). The fields after Mode apply to "mask" only.
+type SandboxCredentialFileEntry struct {
+	Path string `json:"path"`
+	Mode string `json:"mode"`
+	// Extract is a regex whose first group marks each value to mask, instead of the whole file.
+	Extract string `json:"extract,omitempty"`
+	// OnExtractNoMatch is "warn" (the default: the file stays readable as it is), "deny" or "error".
+	OnExtractNoMatch string `json:"onExtractNoMatch,omitempty"`
+	// Decode "jwt" masks JSON Web Tokens.
+	Decode string `json:"decode,omitempty"`
+	// MaskClaims are token claims to mask instead of the whole token; it needs Decode.
+	MaskClaims []string `json:"maskClaims,omitempty"`
+	// MaskDuplicates also masks copies of each value found elsewhere in the file.
+	MaskDuplicates *bool `json:"maskDuplicates,omitempty"`
+	// InjectHosts are the hosts the real value is sent to.
+	InjectHosts []string `json:"injectHosts,omitempty"`
+}
+
+// SandboxCredentialEnvVarEntry is one environment variable to protect. Mode "deny" unsets it; "mask"
+// shows sandboxed commands a placeholder that the proxy swaps for the real value on the way out. The
+// fields after Mode apply to "mask" only. With Decode, OnExtractNoMatch may only be "warn", and
+// Extract cannot be used.
+type SandboxCredentialEnvVarEntry struct {
+	Name             string   `json:"name"`
+	Mode             string   `json:"mode"`
+	Extract          string   `json:"extract,omitempty"`
+	OnExtractNoMatch string   `json:"onExtractNoMatch,omitempty"`
+	Decode           string   `json:"decode,omitempty"`
+	MaskClaims       []string `json:"maskClaims,omitempty"`
+	InjectHosts      []string `json:"injectHosts,omitempty"`
+}
+
+// SandboxAWSPair names masked variables that together hold one AWS credential.
+type SandboxAWSPair struct {
+	AccessKeyIDVar     string `json:"accessKeyIdVar"`
+	SecretAccessKeyVar string `json:"secretAccessKeyVar"`
+	SessionTokenVar    string `json:"sessionTokenVar,omitempty"`
+}
+
+// SandboxSigV4Config says how to handle AWS requests the proxy cannot re-sign: "deny" refuses the
+// request and "passthrough" forwards it without re-signing. Each defaults to "deny".
+type SandboxSigV4Config struct {
+	// Streaming is streaming uploads with per-chunk signatures.
+	Streaming string `json:"streaming,omitempty"`
+	// Presigned is presigned URLs.
+	Presigned string `json:"presigned,omitempty"`
+	// SigV4A is SigV4A asymmetric signatures.
+	SigV4A string `json:"sigv4a,omitempty"`
+}
+
+// SandboxRipgrepConfig is a custom ripgrep command.
+type SandboxRipgrepConfig struct {
+	Command string   `json:"command"`
+	Args    []string `json:"args,omitempty"`
 }
 
 // SandboxIgnoreViolations lists violations the sandbox should not report.
+//
+// The CLI reads this setting as a map of command pattern to strings: a violation is left
+// unreported when the command's text contains the pattern ("*" matches every command) and the
+// violation's text contains one of the strings, both as plain substrings. Commands is that map.
+// It only changes which violations are reported, not what the sandbox blocks.
+//
+// File and Network are older fields. They are sent as the patterns "file" and "network", so they
+// apply to commands whose text contains those words, which is rarely what was meant; use Commands.
 type SandboxIgnoreViolations struct {
-	File    []string `json:"file,omitempty"`
-	Network []string `json:"network,omitempty"`
+	File     []string            `json:"file,omitempty"`
+	Network  []string            `json:"network,omitempty"`
+	Commands map[string][]string `json:"-"`
+}
+
+// MarshalJSON writes Commands as the object's keys, with File and Network beside them.
+func (v SandboxIgnoreViolations) MarshalJSON() ([]byte, error) {
+	out := make(map[string][]string, len(v.Commands)+2)
+	for pattern, strs := range v.Commands {
+		out[pattern] = strs
+	}
+	if len(v.File) > 0 {
+		out["file"] = v.File
+	}
+	if len(v.Network) > 0 {
+		out["network"] = v.Network
+	}
+	return json.Marshal(out)
 }
 
 // mergedSettings is the value of --settings: opts.Settings untouched when there is no sandbox,

@@ -68,8 +68,8 @@ Gates, in order (each ships on its own as a PR, `[Unreleased]` until the train):
 Read from the commit list of `claude-agent-sdk-python` after the 585-commit count of 2026-12-06. #1500 is ported. The rest
 have not been checked against this port, so each one is a question and not a finding:
 
-- #1500 also adds `SandboxFilesystemConfig`, `SandboxCredentialsConfig`, `SandboxTlsTerminateConfig` and
-  `SandboxRipgrepConfig` (and file, env-var, AWS and SigV4 entries); `SandboxSettings` here has none of them.
+- #1500's sandbox types (filesystem, credentials, TLS termination, ripgrep and the entries inside them) are ported, with the
+  other keys upstream's `SandboxSettings` has. Not run against a CLI that enforces them: the stub only reads `--settings`.
 - #1626 (`ask_when_auto_mode_cannot_check`) is ported: `Options.AskWhenAutoModeCannotCheck`, checked against the CLI's binary
   (both keys are in 2.1.341) and accepted by 2.1.332 and 2.1.341 in a stub-API run. Not driven: a call auto mode really cannot check.
 - `receive_response()` can now wait for background sub-agents, opt-in, and warns when the SDK stops a run early

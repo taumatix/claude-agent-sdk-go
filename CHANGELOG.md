@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **The rest of the sandbox settings.** `SandboxSettings` gains `Filesystem` (allow and deny paths), `Credentials` (files and environment variables to hide or mask, AWS pairs, SigV4 handling), `Ripgrep`, `FailIfUnavailable`, `EnableWeakerNetworkIsolation` and `AllowAppleEvents`, and `SandboxNetworkConfig` gains `StrictAllowlist` and `TLSTerminate`, matching claude-agent-sdk-python. Until now they could only go in `Settings` as JSON. `SandboxIgnoreViolations` gains `Commands`, a map of command pattern (`"*"` for every command) to strings: that is the shape the CLI reads, and the older `File` and `Network` fields are sent as the patterns "file" and "network", which is rarely what was meant.
 - **`Options.AskWhenAutoModeCannotCheck` and `ToolPermissionRequest.AutoModeUnchecked`.** In auto mode the CLI refuses a tool call it cannot check. With the option set it sends the call to your `ToolPermissionFunc` instead, with `AutoModeUnchecked` true so you can tell it from an ordinary request. It is `askWhenAutoModeCannotCheck` in the initialize request, as in claude-agent-sdk-python #1626; Claude Code 2.1.332 and 2.1.341 both accept it. Unset, nothing changes.
 
 ### Fixed
