@@ -38,9 +38,10 @@ Import a session the CLI wrote into a store, then list and read it:
 
 Pass the working directory the session ran in as `projectDir`.
 
-Do not use the deprecated `sessions.GetSession`, `RenameSession` and `TagSession` on a
-`FilesystemStore` for sessions the CLI wrote: they look only at the top of `~/.claude/projects`
-and report the session as not found.
+The deprecated `sessions.GetSession`, `RenameSession` and `TagSession` work on a `FilesystemStore`
+over `~/.claude/projects` after v1.1.0 and find sessions in every project directory. Before that they
+looked only at the top of the directory and reported a session the CLI wrote as not found. New code
+should use the `*ViaStore` and `*FromStore` functions.
 
 ## Copy transcripts to your own storage
 

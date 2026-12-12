@@ -148,9 +148,10 @@ for _, s := range list {
 }
 </code></pre>
 <p>Pass the working directory the session ran in as <code>projectDir</code>.</p>
-<p>Do not use the deprecated <code>sessions.GetSession</code>, <code>RenameSession</code> and <code>TagSession</code> on a
-<code>FilesystemStore</code> for sessions the CLI wrote: they look only at the top of <code>~/.claude/projects</code>
-and report the session as not found.</p>
+<p>The deprecated <code>sessions.GetSession</code>, <code>RenameSession</code> and <code>TagSession</code> work on a <code>FilesystemStore</code>
+over <code>~/.claude/projects</code> after v1.1.0 and find sessions in every project directory. Before that they
+looked only at the top of the directory and reported a session the CLI wrote as not found. New code
+should use the <code>*ViaStore</code> and <code>*FromStore</code> functions.</p>
 <h2 id="copy-transcripts-to-your-own-storage">Copy transcripts to your own storage</h2>
 <p>Set <code>Options.SessionStore</code> and the CLI mirrors the transcript to it while it runs:</p>
 <pre><code class="language-go">opts := agent.DefaultOptions()
