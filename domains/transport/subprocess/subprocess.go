@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -347,8 +348,12 @@ func (t *Transport) Close() error {
 		case <-time.After(shutdownGracePeriod):
 		}
 
-		// Graceful period expired — send SIGTERM
+		// Graceful period expired. Say so, since nothing else reports that work was stopped.
 		if t.cmd.Process != nil {
+			log.Printf("claude-agent-sdk-go: Claude Code (pid %d) was still running %s after its input was closed, "+
+				"so the SDK stopped it. Unfinished work was lost, such as a reply in progress, a sub-agent or a "+
+				"background command. Read the query to its end before closing to let it finish.",
+				t.cmd.Process.Pid, shutdownGracePeriod)
 			_ = t.cmd.Process.Signal(os.Interrupt)
 		}
 
