@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`Options.AskWhenAutoModeCannotCheck` and `ToolPermissionRequest.AutoModeUnchecked`.** In auto mode the CLI refuses a tool call it cannot check. With the option set it sends the call to your `ToolPermissionFunc` instead, with `AutoModeUnchecked` true so you can tell it from an ordinary request. It is `askWhenAutoModeCannotCheck` in the initialize request, as in claude-agent-sdk-python #1626; Claude Code 2.1.332 and 2.1.341 both accept it. Unset, nothing changes.
+
 ### Fixed
 - **A denied tool call always says why.** A `ToolPermissionFunc` or `ToolPermissionHandler` that denied with no message, or only blanks, sent the CLI an empty one, which can end up as an empty tool result that the API refuses. It now sends "Permission to use <tool> has been denied." (as claude-agent-sdk-python does since #1504). A message you give is sent as it was.
 - **`Options.Sandbox` is merged into the sandbox of `Options.Settings`, not put in its place.** A caller who kept sandbox rules in a settings file and set one key by option lost the rest. Nested objects now merge key by key, denied domains are combined without repeats, and any other key or list the option sets replaces the settings' own (the rules of claude-agent-sdk-python #1500). A key you set only in `Settings` is now kept; one you set only in the option is sent as before.

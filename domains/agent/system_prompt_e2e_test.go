@@ -64,3 +64,30 @@ func TestStubAPI_SystemPromptAndAppendSystemPromptAreBothSent(t *testing.T) {
 		}
 	}
 }
+
+// The real CLI takes Options.AskWhenAutoModeCannotCheck in its initialize request: the query runs.
+// (It asks only in auto mode; what it asks about is not driven here.)
+func TestStubAPI_AskWhenAutoModeCannotCheckIsAccepted(t *testing.T) {
+	cli := stubCLI(t)
+	api := stubMessagesAPI(t, "true")
+	opts := stubOptions(t, cli, api.URL, t.TempDir(), nil)
+	opts.AskWhenAutoModeCannotCheck = true
+	opts.ToolPermissionFunc = func(context.Context, agent.ToolPermissionRequest) agent.PermissionResult {
+		return agent.PermissionResult{Allow: true}
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	var sawResult bool
+	for msg, err := range agent.Query(ctx, "hello", opts) {
+		if err != nil {
+			t.Fatalf("query: %v", err)
+		}
+		if msg.Result != nil {
+			sawResult = true
+		}
+	}
+	if !sawResult {
+		t.Fatal("no result")
+	}
+}

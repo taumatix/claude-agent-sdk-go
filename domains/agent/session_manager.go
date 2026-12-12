@@ -105,6 +105,8 @@ func (sm *sessionManager) initialize() error {
 		Subtype: protocol.SubtypeInitialize,
 		Hooks:   hookWire,
 		Agents:  map[string]interface{}{},
+
+		AskWhenAutoModeCannotCheck: sm.opts.AskWhenAutoModeCannotCheck,
 	}
 	data, err := protocol.BuildControlRequest(reqID, body)
 	if err != nil {
@@ -474,6 +476,8 @@ func (sm *sessionManager) permissionFromFunc(req *protocol.CanUseToolRequest) pr
 		Title:          req.Title,
 		DisplayName:    req.DisplayName,
 		Description:    req.Description,
+
+		AutoModeUnchecked: req.AutoModeUnchecked,
 	})
 	if !res.Allow {
 		return protocol.CanUseToolResultBody{Behavior: "deny", Message: denyMessage(req.ToolName, res.Message), Interrupt: res.Interrupt}
