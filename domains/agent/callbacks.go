@@ -49,7 +49,8 @@ type ToolPermissionRequest struct {
 
 // PermissionResult answers a ToolPermissionRequest.
 type PermissionResult struct {
-	// Allow permits the tool use. When false, Message is shown to the model.
+	// Allow permits the tool use. When false, Message is shown to the model; if it is blank,
+	// "Permission to use <tool> has been denied." is sent instead.
 	Allow   bool
 	Message string
 	// UpdatedInput replaces the tool's input when Allow is true. Empty keeps the

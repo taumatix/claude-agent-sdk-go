@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -401,6 +402,9 @@ func (sm *sessionManager) handleControlRequest(env *protocol.ControlRequestEnvel
 			if !allow {
 				behavior = "deny"
 			}
+			if !allow {
+				reason = denyMessage(req.ToolName, reason)
+			}
 			respBody = protocol.CanUseToolResponseBody{Behavior: behavior, Message: reason}
 		}
 		data, marshalErr := protocol.BuildControlResponse(env.RequestID, respBody)
@@ -442,6 +446,15 @@ func (sm *sessionManager) handleControlRequest(env *protocol.ControlRequestEnvel
 	}
 }
 
+// denyMessage is what a refused tool call is told. Claude Code can put it in an error tool result,
+// and the API refuses one with empty content, so a blank message becomes a sentence naming the tool.
+func denyMessage(tool, message string) string {
+	if strings.TrimSpace(message) == "" {
+		return fmt.Sprintf("Permission to use %s has been denied.", tool)
+	}
+	return message
+}
+
 // permissionFromFunc asks Options.ToolPermissionFunc. An allow always carries
 // updatedInput, the original input when the function gave none, as upstream's
 // SDK sends it.
@@ -463,7 +476,7 @@ func (sm *sessionManager) permissionFromFunc(req *protocol.CanUseToolRequest) pr
 		Description:    req.Description,
 	})
 	if !res.Allow {
-		return protocol.CanUseToolResultBody{Behavior: "deny", Message: res.Message, Interrupt: res.Interrupt}
+		return protocol.CanUseToolResultBody{Behavior: "deny", Message: denyMessage(req.ToolName, res.Message), Interrupt: res.Interrupt}
 	}
 	input := res.UpdatedInput
 	if len(input) == 0 {
