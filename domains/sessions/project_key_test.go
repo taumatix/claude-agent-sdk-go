@@ -78,7 +78,8 @@ func TestListSessionsFindsALongPathDespiteADifferentHash(t *testing.T) {
 	store, _ := NewFilesystemStore(base)
 	long := "/a/" + strings.Repeat("b", 250)
 	cli := sanitizePath(long)[:maxSanitizedLength] + "-differenthash"
-	writeSession(t, filepath.Join(base, cli), "33333333-3333-4333-8333-333333333333")
+	// A session the CLI wrote records the directory it ran in.
+	writeSessionFrom(t, filepath.Join(base, cli), "33333333-3333-4333-8333-333333333333", long)
 
 	got, err := store.ListSessions(long)
 	require.NoError(t, err)

@@ -153,8 +153,9 @@ func (s *FilesystemStore) ForkSession(sessionID string, upToMessage int) (string
 
 // projectDir returns the directory for a given project path: the CLI's name for it, or, when
 // that does not exist, the name earlier versions of this package used, or for a path long
-// enough to carry a hash the one directory that shares its first 200 characters (the CLI and
-// this package can disagree on the hash).
+// enough to carry a hash the directory that shares its first 200 characters and whose sessions
+// were stored under this path (the CLI and this package can disagree on the hash, and two long
+// paths can share the 200 characters).
 func (s *FilesystemStore) projectDir(projectPath string) string {
 	if projectPath == "" {
 		return s.baseDir
@@ -171,13 +172,73 @@ func (s *FilesystemStore) projectDir(projectPath string) string {
 		prefix := name[:maxSanitizedLength] + "-"
 		if entries, err := os.ReadDir(s.baseDir); err == nil {
 			for _, e := range entries {
-				if e.IsDir() && strings.HasPrefix(e.Name(), prefix) {
+				if e.IsDir() && strings.HasPrefix(e.Name(), prefix) &&
+					dirBelongsToProject(filepath.Join(s.baseDir, e.Name()), projectPath) {
 					return filepath.Join(s.baseDir, e.Name())
 				}
 			}
 		}
 	}
 	return exact
+}
+
+// dirBelongsToProject reports whether any session in dir was stored under projectPath, comparing
+// the two in their full sanitized form. A directory whose sessions record no path does not match.
+func dirBelongsToProject(dir, projectPath string) bool {
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	want := fullSanitize(projectPath)
+	for _, f := range files {
+		if f.IsDir() || !strings.HasSuffix(f.Name(), ".jsonl") {
+			continue
+		}
+		if cwd := sessionProjectPath(filepath.Join(dir, f.Name())); cwd != "" && fullSanitize(cwd) == want {
+			return true
+		}
+	}
+	return false
+}
+
+// sessionProjectPath is the project path a session file was stored under, if it records one: the
+// last "relocated" entry's path (the CLI's /cd keeps the original directory on earlier entries),
+// else the first entry's cwd. Only top-level fields count, since a tool's input or result can
+// carry the same keys inside a nested object.
+func sessionProjectPath(file string) string {
+	f, err := os.Open(file)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	var first, relocated string
+	r := bufio.NewReaderSize(f, 64*1024)
+	for {
+		line, err := r.ReadBytes('\n')
+		text := string(line)
+		if strings.Contains(text, `"cwd"`) || strings.Contains(text, `"relocatedCwd"`) {
+			var e struct {
+				Type         string `json:"type"`
+				Cwd          string `json:"cwd"`
+				RelocatedCwd string `json:"relocatedCwd"`
+			}
+			if json.Unmarshal(line, &e) == nil {
+				if e.Type == "relocated" && e.RelocatedCwd != "" {
+					relocated = e.RelocatedCwd
+				}
+				if first == "" && e.Cwd != "" {
+					first = e.Cwd
+				}
+			}
+		}
+		if err != nil {
+			break
+		}
+	}
+	if relocated != "" {
+		return relocated
+	}
+	return first
 }
 
 func isDir(p string) bool {
