@@ -133,7 +133,9 @@ event arrives as <code>*agent.UnknownHookInput</code>.</p>
 <p><strong>Set <code>FailClosed: true</code> on a hook that guards,</strong> as above. By default an error returned by a hook
 is dropped and the call goes ahead. With <code>FailClosed</code>, an error or a panic denies the call on
 <code>PreToolUse</code> and <code>PermissionRequest</code>, and blocks the prompt on <code>UserPromptSubmit</code>. A handler that
-never returns is not covered.</p>
+never returns is bounded by <code>Timeout</code>: past it the CLI stops waiting and does not run the call, and a
+guard with no <code>Timeout</code> gets <code>DefaultFailClosedTimeout</code> (60 seconds). A hook with no <code>FailClosed</code> and no
+<code>Timeout</code> holds the call for as long as its handler takes.</p>
 <h2 id="go-functions-as-tools">Go functions as tools</h2>
 <p><code>agent.NewTypedMCPTool</code> derives the input schema from a struct and decodes the arguments:</p>
 <pre><code class="language-go">type addArgs struct {

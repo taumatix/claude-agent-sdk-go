@@ -2,18 +2,6 @@
 
 Ordered by how much each entry limits real deployments. Each entry says what breaks today.
 
-## Bugs found documenting 1.0.0 (2026-12-10)
-
-"Reproduced" means run: against the stub CLI, a test transport, or `claude` 2.1.332 pointed at a local stub of the API.
-"Read" means concluded from the code. The README and website describe each behaviour as it is today.
-
-### A `FailClosed` hook that never returns, or a `Timeout` that expires
-
-**Today:** `HookMatcher.FailClosed` covers an error and a panic. Not established: what the CLI does with a tool call
-when a hook outlives its timeout, and whether `HookMatcher.Timeout` is sent or enforced at all.
-
-**Shape:** a stub-API test with a handler that blocks past the timeout; refuse if the call runs.
-
 ## Road to v1.0.0 (my human, 2026-11-26: "feature complete, forward compatible, avoid v2, then release")
 
 v1.0.0 ships when every entry below is done and the rest of this file is either done or explicitly

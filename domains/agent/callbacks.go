@@ -83,7 +83,10 @@ type HookMatcher struct {
 	// SyncHookJSONOutput or AsyncHookJSONOutput. It is used only when Handler is nil.
 	TypedHandler TypedHookHandler
 
-	// Timeout is the maximum time allowed for the hook to respond. Zero means use default.
+	// Timeout is the maximum time allowed for the hook to respond. Past it the CLI gives up on the
+	// handler and, for a PreToolUse hook, does not run the call. Zero sends none, except for a
+	// FailClosed guard, which gets DefaultFailClosedTimeout: with no timeout the CLI waits for a
+	// handler for as long as it takes.
 	Timeout time.Duration
 
 	// FailClosed refuses when the handler returns an error or panics: a
@@ -91,8 +94,29 @@ type HookMatcher struct {
 	// UserPromptSubmit hook blocks the prompt. Set it on every hook that guards.
 	// Without it the error is discarded and the call goes ahead, since the CLI
 	// treats an empty or failed answer as no objection. It has no effect on
-	// other events, and does not cover a handler that never returns.
+	// other events. A handler that never returns is bounded by Timeout, which defaults to
+	// DefaultFailClosedTimeout for a guard.
 	FailClosed bool
+}
+
+// DefaultFailClosedTimeout is the Timeout a FailClosed PreToolUse, PermissionRequest or
+// UserPromptSubmit hook gets when it sets none, so a guard that hangs refuses the call after a
+// minute instead of holding it for ever.
+const DefaultFailClosedTimeout = 60 * time.Second
+
+// hookTimeout is the timeout sent to the CLI for a hook on event: the matcher's own, or
+// DefaultFailClosedTimeout for a fail-closed guard that sets none, or zero for none.
+func hookTimeout(event string, m HookMatcher) time.Duration {
+	if m.Timeout > 0 {
+		return m.Timeout
+	}
+	if m.FailClosed {
+		switch event {
+		case "PreToolUse", "PermissionRequest", "UserPromptSubmit":
+			return DefaultFailClosedTimeout
+		}
+	}
+	return 0
 }
 
 // HookHandler is called when the CLI fires a registered hook event.

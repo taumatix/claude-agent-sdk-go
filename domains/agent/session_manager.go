@@ -92,8 +92,8 @@ func (sm *sessionManager) initialize() error {
 			if m.Matcher != "" {
 				entry["matcher"] = m.Matcher
 			}
-			if m.Timeout > 0 {
-				entry["timeout"] = m.Timeout.Seconds()
+			if timeout := hookTimeout(event, m); timeout > 0 {
+				entry["timeout"] = timeout.Seconds()
 			}
 			entries = append(entries, entry)
 		}
