@@ -33,6 +33,16 @@ func ProjectKeyForDirectory(dir string) string {
 // ASCII letter or digit becomes "-", and a name over 200 characters is cut there and given a
 // hash of the whole path.
 func sanitizePath(path string) string {
+	s := fullSanitize(path)
+	if len(s) <= maxSanitizedLength {
+		return s
+	}
+	return s[:maxSanitizedLength] + "-" + simpleHash(path)
+}
+
+// fullSanitize is sanitizePath before any cut and hash: the whole path with each character that is
+// not an ASCII letter or digit turned into "-".
+func fullSanitize(path string) string {
 	var b strings.Builder
 	for _, r := range path {
 		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
@@ -41,11 +51,7 @@ func sanitizePath(path string) string {
 			b.WriteByte('-')
 		}
 	}
-	s := b.String()
-	if len(s) <= maxSanitizedLength {
-		return s
-	}
-	return s[:maxSanitizedLength] + "-" + simpleHash(path)
+	return b.String()
 }
 
 // simpleHash is the 31-multiplier string hash the CLI's JavaScript uses for long project
