@@ -170,13 +170,26 @@ func hostOnly(msg *messages.Message) bool {
 
 // run delivers one Query's messages to yield and returns when the run is over:
 // at a result once the CLI has said "idle", or has never reported state at all;
-// at "idle" after a result; or when the ceiling passes with neither.
-func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, error) bool) {
+// at "idle" after a result; or when the ceiling passes with neither. It reports
+// whether the run reached that end. A run that was left (yield said stop, or ctx
+// ended) did not.
+func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, error) bool) (finished bool) {
+	return sm.runTurn(ctx, yield, false)
+}
+
+// runTurn is run, or with untilResult it returns at the first result: what a
+// Client does to finish a turn an earlier Query left, which it must not wait on
+// the background agents of, since only the next prompt may wake them.
+func (sm *sessionManager) runTurn(ctx context.Context, yield func(messages.Message, error) bool, untilResult bool) (finished bool) {
 	var (
 		resultSeen bool
 		timer      *time.Timer
 		ceiling    <-chan time.Time
 	)
+	end := func() bool {
+		sm.resultSeen = false
+		return true
+	}
 	stopCeiling := func() {
 		if timer != nil {
 			timer.Stop()
@@ -213,14 +226,14 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 				default:
 					ended(nil)
 				}
-				return
+				return end()
 			}
 			if s := msg.SessionStateChanged; s != nil {
 				sm.state.set(s.State)
 				// Frames the CLI sent because the SDK asked are consumed
 				// here, in order, and kept from the caller.
 				if !hostOnly(&msg) && !yield(msg, nil) {
-					return
+					return false
 				}
 				if !resultSeen {
 					// "idle" before the result is settled when the result
@@ -228,7 +241,7 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 					continue
 				}
 				if s.State == messages.SessionStateIdle && sm.state.inFlight() == 0 {
-					return
+					return end()
 				}
 				// A follow-up turn started, the CLI is waiting on the host, or
 				// an agent is still out: the ceiling only counts the wait
@@ -237,7 +250,10 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 				continue
 			}
 			if !yield(msg, nil) {
-				return
+				if msg.Result != nil {
+					sm.resultSeen = true
+				}
+				return false
 			}
 			if sm.state.track(&msg) && resultSeen {
 				// The last background agent finished after a result. It wakes
@@ -249,8 +265,12 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 				continue
 			}
 			resultSeen = true
+			sm.resultSeen = true
+			if untilResult {
+				return end()
+			}
 			if sm.state.runOver() {
-				return
+				return end()
 			}
 			armCeiling()
 
@@ -262,15 +282,15 @@ func (sm *sessionManager) run(ctx context.Context, yield func(messages.Message, 
 				stopCeiling()
 				continue
 			}
-			return
+			return end()
 
 		case err := <-sm.Errors():
 			ended(err)
-			return
+			return end()
 
 		case <-ctx.Done():
 			yield(messages.Message{}, ctx.Err())
-			return
+			return false
 		}
 	}
 }
