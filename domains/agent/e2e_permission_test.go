@@ -101,3 +101,23 @@ func TestE2E_ToolPermissionHandlerAnswerIsUnchanged(t *testing.T) {
 	answer := reportedAnswer(t, opts)
 	assert.JSONEq(t, `{"behavior":"deny","message":"no"}`, answer)
 }
+
+// Claude Code can put a deny message into an error tool result, and the API refuses one with empty
+// content, so a deny with no message, or only blanks, says which tool was refused instead (as
+// claude-agent-sdk-python does since #1504).
+func TestE2E_ABlankDenyMessageNamesTheTool(t *testing.T) {
+	for name, message := range map[string]string{"empty": "", "blanks": " \n\t"} {
+		t.Run(name, func(t *testing.T) {
+			out, _ := askPermission(t, func(context.Context, agent.ToolPermissionRequest) agent.PermissionResult {
+				return agent.PermissionResult{Message: message}
+			})
+			assert.Equal(t, map[string]any{"behavior": "deny", "message": "Permission to use Bash has been denied."}, out)
+		})
+	}
+
+	opts := fakeOpts("old-cli-permission-request", nil)
+	opts.ToolPermissionHandler = func(context.Context, string, json.RawMessage, string) (bool, string) {
+		return false, ""
+	}
+	assert.JSONEq(t, `{"behavior":"deny","message":"Permission to use Bash has been denied."}`, reportedAnswer(t, opts))
+}

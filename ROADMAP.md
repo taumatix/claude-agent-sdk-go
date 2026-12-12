@@ -73,7 +73,7 @@ have not been checked against this port, so each one is a question and not a fin
 - #1626 adds the option `ask_when_auto_mode_cannot_check`; the flag it sends is not looked up yet.
 - `receive_response()` can now wait for background sub-agents, opt-in, and warns when the SDK stops a run early
   (cbb3dae); this port waits by default through the CLI's "idle" (entry on ending a Query), so check what the warning covers.
-- #1602: a resumed deferred tool call reaches the app's callbacks. #1504: a blank deny gets a default message.
+- #1602: a resumed deferred tool call reaches the app's callbacks. (#1504, a default message for a blank deny, is ported.)
 - #1503 and #1621 are about session directories and the OS credential store on a store resume; #1635 ends the message
   loop when `disconnect()` is called during it (`Client.Disconnect` during a `Query` here: untested).
 
