@@ -101,6 +101,12 @@ type Options struct {
 	// Client.Connect rather than being dropped.
 	Sandbox *SandboxSettings
 
+	// AskWhenAutoModeCannotCheck asks the CLI to send a tool call that auto mode cannot check to
+	// ToolPermissionFunc, with ToolPermissionRequest.AutoModeUnchecked set, instead of refusing it.
+	// It sends "askWhenAutoModeCannotCheck" in the initialize request, as claude-agent-sdk-python's
+	// option of the same name does; the CLI ignores it outside auto mode.
+	AskWhenAutoModeCannotCheck bool
+
 	// Beta features
 	Betas []string
 

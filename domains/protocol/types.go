@@ -297,6 +297,7 @@ type CanUseToolRequest struct {
 	Title                 string                `json:"title,omitempty"`
 	DisplayName           string                `json:"display_name,omitempty"`
 	Description           string                `json:"description,omitempty"`
+	AutoModeUnchecked     bool                  `json:"auto_mode_unchecked,omitempty"`
 }
 
 // MCPMessageRequest carries one JSON-RPC message from the CLI's MCP client to an
@@ -344,6 +345,9 @@ type InitializeRequestBody struct {
 	Subtype ControlRequestSubtype  `json:"subtype"`
 	Hooks   map[string]interface{} `json:"hooks"`
 	Agents  map[string]interface{} `json:"agents,omitempty"`
+	// AskWhenAutoModeCannotCheck asks the CLI to send a tool call that auto mode cannot check to
+	// can_use_tool instead of refusing it.
+	AskWhenAutoModeCannotCheck bool `json:"askWhenAutoModeCannotCheck,omitempty"`
 }
 
 // InterruptRequestBody requests an interrupt of the current operation.

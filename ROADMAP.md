@@ -70,7 +70,8 @@ have not been checked against this port, so each one is a question and not a fin
 
 - #1500 also adds `SandboxFilesystemConfig`, `SandboxCredentialsConfig`, `SandboxTlsTerminateConfig` and
   `SandboxRipgrepConfig` (and file, env-var, AWS and SigV4 entries); `SandboxSettings` here has none of them.
-- #1626 adds the option `ask_when_auto_mode_cannot_check`; the flag it sends is not looked up yet.
+- #1626 (`ask_when_auto_mode_cannot_check`) is ported: `Options.AskWhenAutoModeCannotCheck`, checked against the CLI's binary
+  (both keys are in 2.1.341) and accepted by 2.1.332 and 2.1.341 in a stub-API run. Not driven: a call auto mode really cannot check.
 - `receive_response()` can now wait for background sub-agents, opt-in, and warns when the SDK stops a run early
   (cbb3dae); this port waits by default through the CLI's "idle" (entry on ending a Query), so check what the warning covers.
 - #1602: a resumed deferred tool call reaches the app's callbacks. (#1504, a default message for a blank deny, is ported.)

@@ -13,7 +13,7 @@ how current it is before depending on it.
   note: >-
     the Python SDK this library is ported from; the port mirrors its public
     surface. 599 commits behind as of 2026-12-12 (v0.2.192, 585 on 2026-12-06): of the 14 since,
-    #1500 (the sandbox option merges into settings) and #1504 (a blank deny message) are ported, and #1635 (disconnect during a read) needed nothing; the rest are listed in ROADMAP.md. The pin stays at the original
+    #1500 (the sandbox option merges into settings) and #1504 (a blank deny message) are ported, and #1626 (the auto-mode ask option) is ported and #1635 (disconnect during a read) needed nothing; the rest are listed in ROADMAP.md. The pin stays at the original
     sha: four areas have since been brought level with upstream HEAD and verified
     against the CLI (content blocks on 2026-09-20, `system` lifecycle and hook
     messages on 2026-09-25, session state and background tasks on 2026-09-27,

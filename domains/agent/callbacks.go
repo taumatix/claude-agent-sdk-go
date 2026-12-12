@@ -45,6 +45,9 @@ type ToolPermissionRequest struct {
 	Title       string
 	DisplayName string
 	Description string
+	// AutoModeUnchecked is set when auto mode could not check the call and the CLI is asking
+	// instead of refusing it, which it does only with Options.AskWhenAutoModeCannotCheck.
+	AutoModeUnchecked bool
 }
 
 // PermissionResult answers a ToolPermissionRequest.

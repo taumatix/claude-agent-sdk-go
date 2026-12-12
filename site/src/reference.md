@@ -51,6 +51,7 @@ such as `agent.EffortHigh` and `agent.ThinkingAdaptive`, so a newer CLI's values
 | `PermissionPromptTool` | `--permission-prompt-tool`; `"stdio"` for the callback |
 | `PermissionPrompts` | `--permission-prompts`: `host` or `none` |
 | `ToolPermissionFunc` | [Your callback](/tools/#decide-each-call-in-go) |
+| `AskWhenAutoModeCannotCheck` | In auto mode, asks `ToolPermissionFunc` about a call the CLI cannot check instead of refusing it; the request has `AutoModeUnchecked` set. Needs the next release. |
 | `HookHandlers` | [Your hooks](/tools/#hooks) |
 | `IncludeHookEvents` | `--include-hook-events` |
 | `Sandbox` | Merged into `--settings` under `sandbox`. After 1.1.0 it is merged with a `sandbox` already in `Settings`; before, it replaced it. |
