@@ -113,3 +113,57 @@ func TestE2E_SandboxOptionIsMergedOverTheSandboxOfSettings(t *testing.T) {
 		`"excludedCommands":["docker"],"network":{"allowedDomains":["b.example"],`+
 		`"deniedDomains":["x.example","y.example"],"httpProxyPort":1}}}`, got)
 }
+
+// The sandbox settings the CLI documents beyond the first few: filesystem access, credentials to
+// hide, TLS termination, a custom ripgrep, and violations to leave unreported by command pattern
+// (claude-agent-sdk-python #1500 and the types before it).
+func TestE2E_TheFullSandboxSettingsReachTheCLI(t *testing.T) {
+	got := settingsSeenByCLI(t, agent.Options{Sandbox: &agent.SandboxSettings{
+		Enabled:                      ptr(true),
+		FailIfUnavailable:            ptr(true),
+		EnableWeakerNetworkIsolation: ptr(false),
+		AllowAppleEvents:             ptr(false),
+		Network: &agent.SandboxNetworkConfig{
+			StrictAllowlist: ptr(true),
+			TLSTerminate:    &agent.SandboxTLSTerminateConfig{CACertPath: "/ca.pem", CAKeyPath: "/ca.key"},
+		},
+		Filesystem: &agent.SandboxFilesystemConfig{
+			AllowWrite: []string{"/tmp/out"}, DenyRead: []string{"~/.ssh"}, AllowRead: []string{"~/.ssh/known_hosts"},
+			AllowManagedReadPathsOnly: ptr(false), Disabled: ptr(false),
+		},
+		Credentials: &agent.SandboxCredentialsConfig{
+			Files: []agent.SandboxCredentialFileEntry{
+				{Path: "~/.aws/credentials", Mode: "mask", Decode: "jwt", MaskClaims: []string{"sub"}, InjectHosts: []string{"aws.example"}},
+			},
+			EnvVars:              []agent.SandboxCredentialEnvVarEntry{{Name: "GITHUB_TOKEN", Mode: "deny"}},
+			AllowPlaintextInject: ptr(false),
+			AWSPairs:             []agent.SandboxAWSPair{{AccessKeyIDVar: "A", SecretAccessKeyVar: "S", SessionTokenVar: "T"}},
+			SigV4:                &agent.SandboxSigV4Config{Streaming: "deny", Presigned: "passthrough"},
+		},
+		Ripgrep:          &agent.SandboxRipgrepConfig{Command: "/usr/bin/rg", Args: []string{"--no-config"}},
+		IgnoreViolations: &agent.SandboxIgnoreViolations{Commands: map[string][]string{"*": {"/etc/hosts"}}},
+	}})
+	assert.JSONEq(t, `{"sandbox":{"enabled":true,"failIfUnavailable":true,"enableWeakerNetworkIsolation":false,`+
+		`"allowAppleEvents":false,`+
+		`"network":{"strictAllowlist":true,"tlsTerminate":{"caCertPath":"/ca.pem","caKeyPath":"/ca.key"}},`+
+		`"filesystem":{"allowWrite":["/tmp/out"],"denyRead":["~/.ssh"],"allowRead":["~/.ssh/known_hosts"],`+
+		`"allowManagedReadPathsOnly":false,"disabled":false},`+
+		`"credentials":{"files":[{"path":"~/.aws/credentials","mode":"mask","decode":"jwt","maskClaims":["sub"],`+
+		`"injectHosts":["aws.example"]}],"envVars":[{"name":"GITHUB_TOKEN","mode":"deny"}],"allowPlaintextInject":false,`+
+		`"awsPairs":[{"accessKeyIdVar":"A","secretAccessKeyVar":"S","sessionTokenVar":"T"}],`+
+		`"sigv4":{"streaming":"deny","presigned":"passthrough"}},`+
+		`"ripgrep":{"command":"/usr/bin/rg","args":["--no-config"]},"ignoreViolations":{"*":["/etc/hosts"]}}}`, got)
+}
+
+// A ripgrep command is one unit, so the option's replaces the settings' whole; the lists of denied
+// paths are combined, as upstream does.
+func TestE2E_NewSandboxKeysFollowTheMergeRules(t *testing.T) {
+	got := settingsSeenByCLI(t, agent.Options{
+		Settings: `{"sandbox":{"ripgrep":{"command":"/old/rg","args":["--x"]},"filesystem":{"denyRead":["/a"],"allowRead":["/r"]}}}`,
+		Sandbox: &agent.SandboxSettings{
+			Ripgrep:    &agent.SandboxRipgrepConfig{Command: "/new/rg"},
+			Filesystem: &agent.SandboxFilesystemConfig{DenyRead: []string{"/b", "/a"}},
+		},
+	})
+	assert.JSONEq(t, `{"sandbox":{"ripgrep":{"command":"/new/rg"},"filesystem":{"denyRead":["/a","/b"],"allowRead":["/r"]}}}`, got)
+}
