@@ -74,10 +74,13 @@ have not been checked against this port, so each one is a question and not a fin
   (both keys are in 2.1.341) and accepted by 2.1.332 and 2.1.341 in a stub-API run. Not driven: a call auto mode really cannot check.
 - `receive_response()` can now wait for background sub-agents, opt-in, and warns when the SDK stops a run early
   (cbb3dae); this port waits by default through the CLI's "idle" (entry on ending a Query), so check what the warning covers.
-- #1602: a resumed deferred tool call reaches the app's callbacks. (#1504, a default message for a blank deny, is ported.)
-- #1503 (a long path's directory must be one whose sessions record that path) is ported. #1621 keeps the OS credential store
-  login on a store resume; not looked at. #1602 resumes a deferred tool call from a stream with no prompt; here `Query`
-  always writes its prompt and keeps stdin open until the run ends, so there is no such case.
+- #1504 (a default message for a blank deny) and #1503 (a long path's directory must be one whose sessions record that
+  path) are ported. #1602 resumes a deferred tool call from a stream with no prompt; here `Query` always writes its
+  prompt and keeps stdin open until the run ends, so there is no such case.
+- #1621 keeps the CLI's OS credential store login when a session is resumed from a `SessionStore`, by setting
+  `CLAUDE_SECURESTORAGE_CONFIG_DIR` beside the temporary `CLAUDE_CONFIG_DIR`. Resuming from a store is not ported
+  (limits page, "Not ported"), so there is nothing to change; whoever ports it needs that variable (set from
+  `Options.Env`'s `CLAUDE_CONFIG_DIR`, else the process's, else `""`, unless the caller set it) and a test for it.
 - #1635 ends the message loop when `disconnect()` is called during it. Checked 2026-12-12: here the loop already ends
   without an error and without hanging, from the loop body and from another goroutine
   (`TestDisconnectDuringAQueryEndsTheLoopWithoutAnError`), so there is nothing to port.
