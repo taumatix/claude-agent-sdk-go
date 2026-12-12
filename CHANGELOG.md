@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **`Options.Sandbox` is merged into the sandbox of `Options.Settings`, not put in its place.** A caller who kept sandbox rules in a settings file and set one key by option lost the rest. Nested objects now merge key by key, denied domains are combined without repeats, and any other key or list the option sets replaces the settings' own (the rules of claude-agent-sdk-python #1500). A key you set only in `Settings` is now kept; one you set only in the option is sent as before.
 - **A `Client` query you leave early no longer leaks into the next.** After a `break`, or a context that ended, the next `Query` returned the rest of the old turn and stopped at its result, and every later one stayed a turn behind. It now reads and drops what is left of the old turn first, so it waits for that turn to finish; `Interrupt` ends it sooner.
 - **`SystemPrompt` and `AppendSystemPrompt` now work together.** `SystemPrompt` used to be dropped. If you set both, the model now gets your prompt where it got Claude Code's.
 - **The CLI version check waits 10 seconds instead of 2**, so a busy machine no longer lets an old CLI through.

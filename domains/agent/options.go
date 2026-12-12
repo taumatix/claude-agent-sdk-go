@@ -94,8 +94,11 @@ type Options struct {
 	SettingSources []string
 	Settings       string
 	// Sandbox, when set, is merged into the --settings value as its "sandbox" key, on top of
-	// Settings (a JSON object or the path of a JSON file). A Settings value that cannot be read
-	// or parsed is then an error from Query and Client.Connect rather than being dropped.
+	// Settings (a JSON object or the path of a JSON file). A sandbox key already in Settings is
+	// merged, not replaced: nested objects merge key by key, denied-domain and deny-path lists
+	// are combined without repeats, and any other key or list the option sets replaces the
+	// settings'. A Settings value that cannot be read or parsed is then an error from Query and
+	// Client.Connect rather than being dropped.
 	Sandbox *SandboxSettings
 
 	// Beta features
