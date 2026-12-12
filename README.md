@@ -403,8 +403,8 @@ msgs, err := sessions.GetSessionMessagesFromStore(ctx, store, key, sessionID, 0,
 ```
 
 `RenameSessionViaStore`, `TagSessionViaStore`, `ForkSessionViaStore` and `DeleteSessionViaStore` change a session held
-in a store. The older functions on `FilesystemStore` (`GetSession`, `RenameSession`, `TagSession`) are deprecated and
-do not find sessions the CLI wrote.
+in a store. The older functions on `FilesystemStore` (`GetSession`, `RenameSession`, `TagSession`) are deprecated; they find
+sessions in every project directory, the CLI's included, after v1.1.0.
 
 #### Mirroring the transcript to your own store
 

@@ -29,9 +29,36 @@ func NewFilesystemStore(baseDir string) (*FilesystemStore, error) {
 	return &FilesystemStore{baseDir: baseDir}, nil
 }
 
-// ListSessions returns all sessions stored under the project path directory.
+// ListSessions returns all sessions stored under the project path directory. An empty project
+// path means every project: the sessions directly in the base directory, which earlier versions of
+// this package wrote, and those in each project directory under it, where the CLI writes them.
 func (s *FilesystemStore) ListSessions(projectPath string) ([]SessionInfo, error) {
-	dir := s.projectDir(projectPath)
+	if projectPath != "" {
+		return s.listDir(s.projectDir(projectPath))
+	}
+	sessions, err := s.listDir(s.baseDir)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(s.baseDir)
+	if err != nil {
+		return sessions, nil // listDir reported it, or the directory is not there
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		inProject, err := s.listDir(filepath.Join(s.baseDir, e.Name()))
+		if err != nil {
+			continue // one unreadable project does not hide the rest
+		}
+		sessions = append(sessions, inProject...)
+	}
+	return sessions, nil
+}
+
+// listDir returns the sessions whose files are directly in dir.
+func (s *FilesystemStore) listDir(dir string) ([]SessionInfo, error) {
 	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return nil, nil

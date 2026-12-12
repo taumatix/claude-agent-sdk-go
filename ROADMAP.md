@@ -14,14 +14,6 @@ when a hook outlives its timeout, and whether `HookMatcher.Timeout` is sent or e
 
 **Shape:** a stub-API test with a handler that blocks past the timeout; refuse if the call runs.
 
-### Deprecated `Store` functions cannot find sessions the CLI wrote
-
-**Today:** `FilesystemStore.ListSessions("")` reads only the top of `~/.claude/projects`, so it returns nothing, and
-`GetSession` reports "not found". `RenameSession` and `TagSession` use the same lookup. **Trigger:** any session the
-CLI saved. Reproduced for listing and `GetSession`; rename and tag read.
-
-**Shape:** scan the project directories when the path is empty.
-
 ## Road to v1.0.0 (my human, 2026-11-26: "feature complete, forward compatible, avoid v2, then release")
 
 v1.0.0 ships when every entry below is done and the rest of this file is either done or explicitly
