@@ -63,6 +63,20 @@ Gates, in order (each ships on its own as a PR, `[Unreleased]` until the train):
 9. **Release v1.0.0.** Verify from scratch (`go get github.com/taumatix/claude-agent-sdk-go@v1.0.0` in an empty module, run the
    example), README "Versioning and stability" rewritten for v1, UPSTREAM.md refreshed.
 
+## Upstream changes of 2026-12-07 to 2026-12-11, not yet compared (read 2026-12-12)
+
+Read from the commit list of `claude-agent-sdk-python` after the 585-commit count of 2026-12-06. #1500 is ported. The rest
+have not been checked against this port, so each one is a question and not a finding:
+
+- #1500 also adds `SandboxFilesystemConfig`, `SandboxCredentialsConfig`, `SandboxTlsTerminateConfig` and
+  `SandboxRipgrepConfig` (and file, env-var, AWS and SigV4 entries); `SandboxSettings` here has none of them.
+- #1626 adds the option `ask_when_auto_mode_cannot_check`; the flag it sends is not looked up yet.
+- `receive_response()` can now wait for background sub-agents, opt-in, and warns when the SDK stops a run early
+  (cbb3dae); this port waits by default through the CLI's "idle" (entry on ending a Query), so check what the warning covers.
+- #1602: a resumed deferred tool call reaches the app's callbacks. #1504: a blank deny gets a default message.
+- #1503 and #1621 are about session directories and the OS credential store on a store resume; #1635 ends the message
+  loop when `disconnect()` is called during it (`Client.Disconnect` during a `Query` here: untested).
+
 ## Closing the gap to `claude-agent-sdk-python`
 
 The port is pinned to `566e41f` (2026-03-30); upstream is **476 commits ahead** as of 2026-10-03

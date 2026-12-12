@@ -89,3 +89,27 @@ func TestE2E_UnmergeableSettingsAreRefusedBeforeTheCLIStarts(t *testing.T) {
 		})
 	}
 }
+
+// A sandbox key in Settings is merged with the Sandbox option, not replaced by it: a caller who
+// keeps their sandbox rules in a settings file and sets one key by option kept none of the rest.
+// Nested objects merge key by key, the lists of denied things are combined without repeats, and
+// every other list is the option's alone, since combining an allow-list or the excluded commands
+// would exempt more than the option chose (the rules of claude-agent-sdk-python #1500).
+func TestE2E_SandboxOptionIsMergedOverTheSandboxOfSettings(t *testing.T) {
+	got := settingsSeenByCLI(t, agent.Options{
+		Settings: `{"model":"x","sandbox":{"enabled":false,"autoAllowBashIfSandboxed":true,` +
+			`"excludedCommands":["git"],"network":{"allowedDomains":["a.example"],"deniedDomains":["x.example"],` +
+			`"httpProxyPort":1}}}`,
+		Sandbox: &agent.SandboxSettings{
+			Enabled:          ptr(true),
+			ExcludedCommands: []string{"docker"},
+			Network: &agent.SandboxNetworkConfig{
+				DeniedDomains:  []string{"y.example", "x.example"},
+				AllowedDomains: []string{"b.example"},
+			},
+		},
+	})
+	assert.JSONEq(t, `{"model":"x","sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true,`+
+		`"excludedCommands":["docker"],"network":{"allowedDomains":["b.example"],`+
+		`"deniedDomains":["x.example","y.example"],"httpProxyPort":1}}}`, got)
+}

@@ -53,7 +53,7 @@ such as `agent.EffortHigh` and `agent.ThinkingAdaptive`, so a newer CLI's values
 | `ToolPermissionFunc` | [Your callback](/tools/#decide-each-call-in-go) |
 | `HookHandlers` | [Your hooks](/tools/#hooks) |
 | `IncludeHookEvents` | `--include-hook-events` |
-| `Sandbox` | Merged into `--settings` under `sandbox` |
+| `Sandbox` | Merged into `--settings` under `sandbox`. After 1.1.0 it is merged with a `sandbox` already in `Settings`; before, it replaced it. |
 | `MCPServers`, `StrictMCPConfig` | `--mcp-config`, `--strict-mcp-config` |
 
 ### Session and environment
