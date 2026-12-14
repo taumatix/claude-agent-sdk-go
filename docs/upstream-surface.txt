@@ -150,6 +150,14 @@ SdkBeta|partial|domains/agent.Options: Betas is []string
 SandboxSettings|ported|domains/agent.SandboxSettings
 SandboxNetworkConfig|ported|domains/agent.SandboxNetworkConfig
 SandboxIgnoreViolations|ported|domains/agent.SandboxIgnoreViolations
+SandboxTlsTerminateConfig|ported|domains/agent.SandboxTLSTerminateConfig
+SandboxFilesystemConfig|ported|domains/agent.SandboxFilesystemConfig
+SandboxCredentialsConfig|ported|domains/agent.SandboxCredentialsConfig
+SandboxCredentialFileEntry|ported|domains/agent.SandboxCredentialFileEntry
+SandboxCredentialEnvVarEntry|ported|domains/agent.SandboxCredentialEnvVarEntry
+SandboxAwsPair|ported|domains/agent.SandboxAWSPair
+SandboxSigv4Config|ported|domains/agent.SandboxSigV4Config
+SandboxRipgrepConfig|ported|domains/agent.SandboxRipgrepConfig
 create_sdk_mcp_server|ported|domains/agent.NewSDKMCPServer
 tool|ported|domains/agent.MCPTool
 SdkMcpTool|ported|domains/agent.MCPTool
