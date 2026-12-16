@@ -9,10 +9,10 @@ how current it is before depending on it.
   kind: github-commit
   repo: anthropics/claude-agent-sdk-python
   sha: 566e41f7a59377885693082d0e8436d8964a0491
-  checked: 2026-12-14
+  checked: 2026-12-16
   note: >-
     the Python SDK this library is ported from; the port mirrors its public
-    surface. 599 commits behind as of 2026-12-14 (v0.2.192, also 599 on 2026-12-12, 585 on 2026-12-06): of the 14 since,
+    surface. 610 commits behind as of 2026-12-16 (v0.2.194; 599 on 2026-12-14, 585 on 2026-12-06): of the 14 since,
     #1500 (the sandbox option merges into settings) and #1504 (a blank deny message) are ported, and #1626 (the auto-mode ask option), #1503 (long project paths) and #1500's sandbox types are ported, and #1635 (disconnect during a read), #1602 (no-prompt resume) and #1621 (store resume, not ported) needed nothing; the rest are listed in ROADMAP.md. The pin stays at the original
     sha: four areas have since been brought level with upstream HEAD and verified
     against the CLI (content blocks on 2026-09-20, `system` lifecycle and hook
@@ -24,7 +24,7 @@ how current it is before depending on it.
   kind: npm
   package: "@anthropic-ai/claude-code"
   version: 2.1.288
-  checked: 2026-12-14
+  checked: 2026-12-16
   hold: >-
     the CLI is spawned, not bundled, so the user's installed version is the one that
     runs; the gap is measured, not an alarm. Floor is MinimumCLIVersion = 2.0.0
