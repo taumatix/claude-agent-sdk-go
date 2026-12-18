@@ -150,6 +150,7 @@ SdkBeta|partial|domains/agent.Options: Betas is []string
 SandboxSettings|ported|domains/agent.SandboxSettings
 SandboxNetworkConfig|ported|domains/agent.SandboxNetworkConfig
 SandboxIgnoreViolations|ported|domains/agent.SandboxIgnoreViolations
+SDKControlSetPermissionModeResponse|partial|domains/agent.Client: ChangePermissionMode returns the mode in effect as a PermissionMode ("" where upstream returns None), not a one-field struct
 SandboxTlsTerminateConfig|ported|domains/agent.SandboxTLSTerminateConfig
 SandboxFilesystemConfig|ported|domains/agent.SandboxFilesystemConfig
 SandboxCredentialsConfig|ported|domains/agent.SandboxCredentialsConfig

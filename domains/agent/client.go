@@ -145,6 +145,21 @@ func (c *Client) SetPermissionMode(ctx context.Context, mode PermissionMode) err
 	return sm.SetPermissionMode(ctx, mode)
 }
 
+// ChangePermissionMode is SetPermissionMode that also returns the mode the CLI says is now in effect.
+// It returns "" when the CLI reports no mode, or one this SDK does not know ("manual", Claude Code's
+// name for "default", is read as "default"). A mode the CLI refuses (bypassPermissions in a session
+// not started with the option to skip permission checks, or a name it does not know) is an error, as
+// it is for SetPermissionMode. Tried against Claude Code 2.1.352 with a local stand-in for the API.
+func (c *Client) ChangePermissionMode(ctx context.Context, mode PermissionMode) (PermissionMode, error) {
+	c.mu.Lock()
+	sm := c.sm
+	c.mu.Unlock()
+	if sm == nil {
+		return "", fmt.Errorf("not connected")
+	}
+	return sm.ChangePermissionMode(ctx, mode)
+}
+
 // SetModel changes the model for the current session.
 func (c *Client) SetModel(ctx context.Context, model string) error {
 	c.mu.Lock()

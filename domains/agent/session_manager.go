@@ -174,6 +174,37 @@ func (sm *sessionManager) SetPermissionMode(ctx context.Context, mode Permission
 	return err
 }
 
+// ChangePermissionMode requests a permission mode change and returns the mode the CLI reports in
+// effect, or "" when it reports none that is known.
+func (sm *sessionManager) ChangePermissionMode(ctx context.Context, mode PermissionMode) (PermissionMode, error) {
+	raw, err := sm.sendControlRequest(ctx, protocol.SetPermModeRequestBody{
+		Subtype: protocol.SubtypeSetPermMode,
+		Mode:    string(mode),
+	})
+	if err != nil {
+		return "", err
+	}
+	return modeInEffect(raw), nil
+}
+
+// modeInEffect reads the mode out of a set_permission_mode response. "manual" is Claude Code's name
+// for "default". A body that is not an object, has no mode, or names one this SDK does not know is "".
+func modeInEffect(raw json.RawMessage) PermissionMode {
+	var body struct {
+		Mode string `json:"mode"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &body) != nil {
+		return ""
+	}
+	switch body.Mode {
+	case "manual", "default":
+		return PermissionModeDefault
+	case "acceptEdits", "plan", "bypassPermissions", "dontAsk", "auto":
+		return PermissionMode(body.Mode)
+	}
+	return ""
+}
+
 // SetModel requests a model change.
 func (sm *sessionManager) SetModel(ctx context.Context, model string) error {
 	_, err := sm.sendControlRequest(ctx, protocol.SetModelRequestBody{
