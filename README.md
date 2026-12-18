@@ -471,6 +471,9 @@ client.Interrupt(ctx)
 // Change permission mode mid-session
 client.SetPermissionMode(ctx, agent.PermissionModeAcceptEdits)
 
+// ...or ask for the mode the CLI says is now in effect
+mode, err := client.ChangePermissionMode(ctx, agent.PermissionModePlan)
+
 // Swap models mid-session
 client.SetModel(ctx, "claude-haiku-4-5")
 ```

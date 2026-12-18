@@ -91,7 +91,7 @@ killed. Put per-turn deadlines on <code>Query</code>.</li>
 <li><strong>Read each <code>Query</code> to the end.</strong> If you <code>break</code> or its context ends, the rest of that turn
 stays queued and is delivered to your next <code>Query</code>. <code>Disconnect</code> and connect again instead.</li>
 </ul>
-<p>While connected you can also call <code>Interrupt</code>, <code>SetModel</code>, <code>SetPermissionMode</code>, <code>ContextUsage</code>,
+<p>While connected you can also call <code>Interrupt</code>, <code>SetModel</code>, <code>SetPermissionMode</code> (or <code>ChangePermissionMode</code>, which also returns the mode in effect), <code>ContextUsage</code>,
 <code>StopTask</code> and <code>RewindFiles</code>. Apart from <code>Interrupt</code>, these wait for a reply; call them between
 queries or from another goroutine, with a deadline.</p>
 <h2 id="resume-a-conversation">Resume a conversation</h2>

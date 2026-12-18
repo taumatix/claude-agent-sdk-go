@@ -13,7 +13,7 @@ Two rules:
 - **Read each `Query` to the end.** If you `break` or its context ends, the rest of that turn
   stays queued and is delivered to your next `Query`. `Disconnect` and connect again instead.
 
-While connected you can also call `Interrupt`, `SetModel`, `SetPermissionMode`, `ContextUsage`,
+While connected you can also call `Interrupt`, `SetModel`, `SetPermissionMode` (or `ChangePermissionMode`, which also returns the mode in effect), `ContextUsage`,
 `StopTask` and `RewindFiles`. Apart from `Interrupt`, these wait for a reply; call them between
 queries or from another goroutine, with a deadline.
 
