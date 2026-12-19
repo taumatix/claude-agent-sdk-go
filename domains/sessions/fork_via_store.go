@@ -27,7 +27,8 @@ var forkTranscriptTypes = map[string]bool{"user": true, "assistant": true, "atta
 // upstream's fork_session_via_store, and returns the new session's id. Every uuid is
 // remapped, parentUuid chains are kept (skipping progress entries, which are not copied),
 // sessionId is rewritten, each entry records forkedFrom, sidechain entries are left out, and
-// a custom-title entry names the fork. The transform runs in this process: copying the
+// a custom-title entry names the fork, and a compaction's lists of kept messages name the fork's uuids once
+// the fork goes past the summary. The transform runs in this process: copying the
 // objects inside the storage layer would keep the old uuids and session id.
 func ForkSessionViaStore(ctx context.Context, store SessionStore, projectKey, sessionID string, opts ForkOptions) (string, error) {
 	if !sessionIDRE.MatchString(sessionID) {
@@ -123,6 +124,9 @@ func ForkSessionViaStore(ctx context.Context, store SessionStore, projectKey, se
 				forked["logicalParentUuid"] = nil
 			}
 		}
+		if meta, ok := orig["compactMetadata"].(map[string]any); ok {
+			forked["compactMetadata"] = remapCompactMetadata(meta, mapping, opts.UpToMessageID)
+		}
 		forked["sessionId"] = forkID
 		forked["timestamp"] = ts
 		forked["isSidechain"] = false
@@ -162,4 +166,50 @@ func ForkSessionViaStore(ctx context.Context, store SessionStore, projectKey, se
 		return "", err
 	}
 	return forkID, nil
+}
+
+// remapCompactMetadata points a compaction's lists of kept messages (preservedMessages and
+// preservedSegment) at the fork's UUIDs, and leaves meta itself untouched. On resume the CLI puts
+// the kept messages after the list's anchor, normally the summary. A fork cut at or before the
+// anchor has no place for them, so its lists are left as they were: the CLI skips a list whose
+// UUIDs it cannot find. Upstream's #1663.
+func remapCompactMetadata(meta map[string]any, mapping map[string]string, forkEnd string) map[string]any {
+	remapped := make(map[string]any, len(meta))
+	for k, v := range meta {
+		remapped[k] = v
+	}
+	for _, key := range []string{"preservedMessages", "preservedSegment"} {
+		kept, ok := meta[key].(map[string]any)
+		if !ok {
+			continue
+		}
+		anchor, _ := kept["anchorUuid"].(string)
+		if _, inFork := mapping[anchor]; !inFork || anchor == forkEnd {
+			continue
+		}
+		out := make(map[string]any, len(kept))
+		for field, value := range kept {
+			out[field] = remapUUIDs(value, mapping)
+		}
+		remapped[key] = out
+	}
+	return remapped
+}
+
+// remapUUIDs replaces a UUID, or every UUID in a list, with its fork counterpart; anything that
+// is not in the mapping is kept as it is.
+func remapUUIDs(value any, mapping map[string]string) any {
+	switch v := value.(type) {
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = remapUUIDs(item, mapping)
+		}
+		return out
+	case string:
+		if m, ok := mapping[v]; ok {
+			return m
+		}
+	}
+	return value
 }

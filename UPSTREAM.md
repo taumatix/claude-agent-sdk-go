@@ -9,10 +9,10 @@ how current it is before depending on it.
   kind: github-commit
   repo: anthropics/claude-agent-sdk-python
   sha: 566e41f7a59377885693082d0e8436d8964a0491
-  checked: 2026-12-19
+  checked: 2026-12-20
   note: >-
     the Python SDK this library is ported from; the port mirrors its public
-    surface. 623 commits behind on 2026-12-19 (v0.2.200); of the 13 since the 12-16 count, #1648 (`set_permission_mode()` returns the mode in effect, new export `SDKControlSetPermissionModeResponse`) is ported as `Client.ChangePermissionMode` and the other twelve are unread. 610 commits behind as of 2026-12-16 (v0.2.194; 599 on 2026-12-14, 585 on 2026-12-06): of the 14 since,
+    surface. 623 commits behind on 2026-12-19 (v0.2.200). Read on 2026-12-19, the behaviour changes from 2026-12-14 on: #1648 (`set_permission_mode()` returns the mode in effect, new export `SDKControlSetPermissionModeResponse`) is ported as `Client.ChangePermissionMode`; #1663 (a fork remaps the messages a compaction kept) is ported in `ForkSessionViaStore`, and its other two parts are Python typing (`Required`/`NotRequired` in tool schemas, `tool_use_result` typed `Any`) with no Go counterpart, since `ToolUseResult` here is raw JSON; #1633 (a fork split messages at U+2028) does not apply, as every reader here splits on `\n` only, which a test pins. Not read: #1632 (stopping the CLI when closing a session is cancelled) and #1634 (docstrings); the rest of the 12-14 to 12-18 commits are releases, bundled CLI bumps and CI. 610 commits behind as of 2026-12-16 (v0.2.194; 599 on 2026-12-14, 585 on 2026-12-06): of the 14 since,
     #1500 (the sandbox option merges into settings) and #1504 (a blank deny message) are ported, and #1626 (the auto-mode ask option), #1503 (long project paths) and #1500's sandbox types are ported, and #1635 (disconnect during a read), #1602 (no-prompt resume) and #1621 (store resume, not ported) needed nothing; the rest are listed in ROADMAP.md. The pin stays at the original
     sha: four areas have since been brought level with upstream HEAD and verified
     against the CLI (content blocks on 2026-09-20, `system` lifecycle and hook
