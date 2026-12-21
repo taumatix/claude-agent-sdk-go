@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-21
+
+No exported name was removed or changed (checked package by package against v1.1.0 with `apidiff`). Several fixes change what a program sees, so read these first:
+a permission callback is now asked (it was never called), `SystemPrompt` is no longer dropped when `AppendSystemPrompt` is also set, a `FailClosed` guard without a `Timeout` times out after 60 seconds, a CLI that dies mid-turn is now an error, and `Options.Sandbox` merges into `Options.Settings` instead of replacing its sandbox.
+
 ### Added
 - **`Client.ChangePermissionMode`.** Like `SetPermissionMode`, and it also returns the mode the CLI says is now in effect, as the Python SDK's `set_permission_mode()` has returned since its #1648. It returns an empty mode when the CLI reports none that the SDK knows, and reads Claude Code's "manual" as `default`. A mode the CLI refuses, such as `bypassPermissions` in a session not started with the option to skip permission checks, is an error, as it is for `SetPermissionMode`, which is unchanged. Tried against Claude Code 2.1.352 with a local stand-in for the API.
 - **A CLI that has to be stopped is logged.** Closing a transport closes the CLI's stdin and waits five seconds; one still running then is interrupted, and the SDK now says so with the standard logger, naming the process and what is lost (a reply in progress, a sub-agent, a background command). It was silent before, which made work cut off by `Close` look like a CLI that stopped by itself. Ported from the Python SDK's matching warning.
