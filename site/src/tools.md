@@ -24,8 +24,8 @@ Set `ToolPermissionFunc` **and** `PermissionPromptTool: "stdio"`:
 ```
 
 `"stdio"` tells the CLI to send permission questions to the SDK. Up to v1.1.0, without it the
-function is never called and those calls are denied. On the main branch the SDK sets it for you when
-a callback is given; that is not yet released.
+function is never called and those calls are denied. From v1.2.0 the SDK sets it for you when a
+callback is given.
 
 The function is asked only about calls that need approval. An `AllowedTools` entry for a whole tool,
 or `PermissionModeBypass`, approves calls before it runs, and the SDK logs a warning when your
