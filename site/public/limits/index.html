@@ -60,8 +60,8 @@
   </aside>
   <article class="content">
     <h1>Limits and stability</h1>
-    <nav class="toc" aria-label="On this page"><a href="#known-problems-in-110">Known problems in 1.1.0</a><a href="#checked-and-not-checked">Checked and not checked</a><a href="#not-ported">Not ported</a><a href="#upstream">Upstream</a><a href="#versioning">Versioning</a></nav>
-    <h2 id="known-problems-in-110">Known problems in 1.1.0</h2>
+    <nav class="toc" aria-label="On this page"><a href="#known-problems-in-120">Known problems in 1.2.0</a><a href="#checked-and-not-checked">Checked and not checked</a><a href="#not-ported">Not ported</a><a href="#upstream">Upstream</a><a href="#versioning">Versioning</a></nav>
+    <h2 id="known-problems-in-120">Known problems in 1.2.0</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -71,31 +71,43 @@
 </thead>
 <tbody>
 <tr>
-<td><code>ToolPermissionFunc</code> is never called unless <code>PermissionPromptTool</code> is <code>&quot;stdio&quot;</code>. Fixed on the main branch, not yet released.</td>
-<td>Set both.</td>
-</tr>
-<tr>
-<td>A CLI that exits after the handshake ends the loop with no error. Fixed on the main branch, not yet released.</td>
-<td>Require a <code>Result</code>.</td>
-</tr>
-<tr>
-<td>Cancelling the context can end the loop with no error. Fixed on the main branch, not yet released.</td>
-<td>Check <code>ctx.Err()</code> after the loop.</td>
-</tr>
-<tr>
-<td>The CLI's exit code and stderr are not reported. Fixed on the main branch, not yet released.</td>
-<td>Run <code>claude</code> by hand to see the message.</td>
-</tr>
-<tr>
-<td>With <code>AppendSystemPrompt</code> set, <code>SystemPrompt</code> is dropped. Fixed on the main branch, not yet released.</td>
-<td>Put both texts in one field.</td>
-</tr>
-<tr>
 <td>A hook that returns an error lets the call proceed, unless it sets <code>FailClosed</code>.</td>
 <td><a href="/tools/#hooks">Set <code>FailClosed</code></a> on hooks that guard.</td>
 </tr>
+</tbody>
+</table></div>
+<h3 id="fixed-in-120">Fixed in 1.2.0</h3>
+<p>If you are on v1.1.0 or earlier, these are still problems for you:</p>
+<div class="table-wrap"><table>
+<thead>
 <tr>
-<td>On a <code>Client</code>, a turn you stop reading leaks into the next <code>Query</code>. Fixed on the main branch, not yet released.</td>
+<th>Problem</th>
+<th>Do instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ToolPermissionFunc</code> is never called unless <code>PermissionPromptTool</code> is <code>&quot;stdio&quot;</code>.</td>
+<td>Set both.</td>
+</tr>
+<tr>
+<td>A CLI that exits after the handshake ends the loop with no error.</td>
+<td>Require a <code>Result</code>.</td>
+</tr>
+<tr>
+<td>Cancelling the context can end the loop with no error.</td>
+<td>Check <code>ctx.Err()</code> after the loop.</td>
+</tr>
+<tr>
+<td>The CLI's exit code and stderr are not reported.</td>
+<td>Run <code>claude</code> by hand to see the message.</td>
+</tr>
+<tr>
+<td>With <code>AppendSystemPrompt</code> set, <code>SystemPrompt</code> is dropped.</td>
+<td>Put both texts in one field.</td>
+</tr>
+<tr>
+<td>On a <code>Client</code>, a turn you stop reading leaks into the next <code>Query</code>.</td>
 <td>Reconnect.</td>
 </tr>
 <tr>

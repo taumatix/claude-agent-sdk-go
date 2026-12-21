@@ -1,14 +1,21 @@
-## Known problems in 1.1.0
+## Known problems in 1.2.0
 
 | Problem | Do instead |
 |---|---|
-| `ToolPermissionFunc` is never called unless `PermissionPromptTool` is `"stdio"`. Fixed on the main branch, not yet released. | Set both. |
-| A CLI that exits after the handshake ends the loop with no error. Fixed on the main branch, not yet released. | Require a `Result`. |
-| Cancelling the context can end the loop with no error. Fixed on the main branch, not yet released. | Check `ctx.Err()` after the loop. |
-| The CLI's exit code and stderr are not reported. Fixed on the main branch, not yet released. | Run `claude` by hand to see the message. |
-| With `AppendSystemPrompt` set, `SystemPrompt` is dropped. Fixed on the main branch, not yet released. | Put both texts in one field. |
 | A hook that returns an error lets the call proceed, unless it sets `FailClosed`. | [Set `FailClosed`](/tools/#hooks) on hooks that guard. |
-| On a `Client`, a turn you stop reading leaks into the next `Query`. Fixed on the main branch, not yet released. | Reconnect. |
+
+### Fixed in 1.2.0
+
+If you are on v1.1.0 or earlier, these are still problems for you:
+
+| Problem | Do instead |
+|---|---|
+| `ToolPermissionFunc` is never called unless `PermissionPromptTool` is `"stdio"`. | Set both. |
+| A CLI that exits after the handshake ends the loop with no error. | Require a `Result`. |
+| Cancelling the context can end the loop with no error. | Check `ctx.Err()` after the loop. |
+| The CLI's exit code and stderr are not reported. | Run `claude` by hand to see the message. |
+| With `AppendSystemPrompt` set, `SystemPrompt` is dropped. | Put both texts in one field. |
+| On a `Client`, a turn you stop reading leaks into the next `Query`. | Reconnect. |
 | `sessions.GetSession`, `RenameSession` and `TagSession` (deprecated) do not find CLI-written sessions. | [Import into a store](/sessions/#read-past-sessions). |
 
 ## Checked and not checked
