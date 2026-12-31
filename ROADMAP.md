@@ -232,6 +232,24 @@ Also diff against upstream's `_build_command`, since upstream's list has been be
 
 The frame names and flush semantics are from upstream's source and a stub CLI, not a live one; 6b above is the check.
 
+## Six options upstream has and `agent.Options` does not (from issue #4, 2026-09-10)
+
+Issue #4's inventory of `anthropics/claude-agent-sdk-python` v0.2.152 has shipped except for these, found by searching
+the code and `docs/` on 2026-12-31. The field names are upstream's at that tag and have not been re-read against the
+current release, so confirm each exists before building it:
+
+- **`resume_session_at` and `resume_drops_turn`**: resume from a given message and say which turn to drop. They go
+  together; the CLI flags behind them are unchecked.
+- **`forward_subagent_text`**: streams nested subagent transcripts to the caller.
+- **`max_buffer_size`**: caps the stdout buffer. Whether the Go transport has a limit to expose is the first question.
+- **`stderr`**: a per-line callback. `ProcessError.Stderr` keeps the last 8 KiB after a failure, but a caller cannot see
+  stderr while the CLI runs. Needs an `Options` field of func type, so it cannot be set from JSON-shaped config.
+- **System-prompt and tools presets** (`SystemPromptPreset`, `SystemPromptFile`, `ToolsPreset` upstream; `SystemPromptFile` has a hit in
+  the code, the others none). `Options` takes `string` and `[]string`; retyping them would break callers, so the
+  shape is a sibling field. Agree on the names before anyone implements it.
+
+All additive. Order: the two resume options, `stderr`, `forward_subagent_text`, then presets.
+
 ## Check the SDK's wire vocabulary against the CLI binary, mechanically
 
 **Today:** nothing compares the block types, message types and control subtypes this SDK matches
